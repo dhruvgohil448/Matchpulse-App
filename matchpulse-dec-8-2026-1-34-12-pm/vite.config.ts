@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {liveBoardPlugin} from './vite.live-board';
 
 export default defineConfig(() => {
   return {
     plugins: [
+      liveBoardPlugin(),
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like

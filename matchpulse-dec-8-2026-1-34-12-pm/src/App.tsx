@@ -4,6 +4,7 @@ import {
   Activity,
   Eye,
   Home,
+  LogOut,
   Moon,
   Plus,
   Sun,
@@ -14,15 +15,19 @@ import {
   changeBowler,
   correctDelivery,
   createQuickMatch,
+  endMatch,
   publishMatch,
   recordDelivery,
+  setPlayerOfMatch,
   startSecondInnings,
   swapStrike,
   undoLastDelivery,
 } from './domain/cricketEngine';
-import { createInitialMatches, createInitialTournament } from './domain/seedData';
-import type { DeliveryInput, GeneratedFixture, MatchRecord, ScoringMode, Tournament } from './domain/types';
+import type { DeliveryInput, GeneratedFixture, MatchRecord, ScoringMode, Team, Tournament } from './domain/types';
 import { AdminCorrectionsModal } from './components/AdminCorrectionsModal';
+import { publishLiveMatch } from './lib/publicLink';
+import { AdminLogin } from './components/AdminLogin';
+import { CreateTournamentModal, type CreateTournamentInput } from './components/CreateTournamentModal';
 import { HomeDashboard } from './components/HomeDashboard';
 import { PublicMatchView } from './components/PublicMatchView';
 import { QuickMatchModal } from './components/QuickMatchModal';
@@ -32,56 +37,65 @@ import { TournamentHub } from './components/TournamentHub';
 
 type RouteId = 'home' | 'scorer' | 'public' | 'tournaments';
 
-const STORAGE_MATCHES_KEY = 'matchpulse_matches_v2';
-const STORAGE_TOURNAMENT_KEY = 'matchpulse_tournament_v1';
+const STORAGE_MATCHES_KEY = 'matchpulse_matches_v3';
+const STORAGE_TOURNAMENTS_KEY = 'matchpulse_tournaments_v1';
 const STORAGE_THEME_KEY = 'matchpulse_theme_v1';
+const STORAGE_AUTH_KEY = 'matchpulse_admin_v1';
 
-const SIMULATED_FORM_SUBMISSIONS = [
-  {
-    externalResponseId: 'gf_resp_9935',
-    playerName: 'Devraj Solanki',
-    role: 'All-rounder' as const,
-    preferredTeam: 'Royal Strikers',
-  },
-  {
-    externalResponseId: 'gf_resp_9936',
-    playerName: 'Pratik Chavan',
-    role: 'Batter' as const,
-    preferredTeam: 'Metro Blasters',
-  },
-];
+const TEAM_COLORS = ['#096A49', '#175AB5', '#5745A6', '#B42332', '#91520D', '#1D5C63'];
 
-function loadSavedMatches(): MatchRecord[] {
+function loadJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(STORAGE_MATCHES_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as MatchRecord[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
   } catch {
-    // fallback to seed
+    return fallback;
   }
-  return createInitialMatches();
 }
 
-function loadSavedTournament(): Tournament {
-  try {
-    const raw = localStorage.getItem(STORAGE_TOURNAMENT_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Tournament;
-      if (parsed && parsed.id) return parsed;
-    }
-  } catch {
-    // fallback to seed
-  }
-  return createInitialTournament();
+function loadSavedMatches(): MatchRecord[] {
+  const parsed = loadJson<MatchRecord[]>(STORAGE_MATCHES_KEY, []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+function loadSavedTournaments(): Tournament[] {
+  const parsed = loadJson<Tournament[]>(STORAGE_TOURNAMENTS_KEY, []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+function shortTeamName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1].slice(0, 2)).toUpperCase();
+  return name.trim().slice(0, 3).toUpperCase();
+}
+
+function slugify(value: string): string {
+  const slug = value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug || `tournament-${Date.now()}`;
 }
 
 export default function App() {
-  const [route, setRoute] = useState<RouteId>('scorer');
+  const [authed, setAuthed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_AUTH_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [route, setRoute] = useState<RouteId>('home');
   const [matches, setMatches] = useState<MatchRecord[]>(loadSavedMatches);
-  const [tournament, setTournament] = useState<Tournament>(loadSavedTournament);
-  const [activeMatchId, setActiveMatchId] = useState<string>(() => loadSavedMatches()[0]?.id ?? 'match_04');
+  const [tournaments, setTournaments] = useState<Tournament[]>(loadSavedTournaments);
+  const [activeTournamentId, setActiveTournamentId] = useState<string | null>(
+    () => loadSavedTournaments()[0]?.id ?? null
+  );
+  const [activeMatchId, setActiveMatchId] = useState<string | null>(
+    () => loadSavedMatches()[0]?.id ?? null
+  );
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_THEME_KEY) === 'dark';
@@ -91,13 +105,13 @@ export default function App() {
   });
 
   const [quickMatchOpen, setQuickMatchOpen] = useState(false);
+  const [tournamentOpen, setTournamentOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [adminState, setAdminState] = useState<{
     open: boolean;
     eventId?: string;
     tab: 'balls' | 'manual' | 'audit';
   }>({ open: false, tab: 'balls' });
-  const [formSyncCursor, setFormSyncCursor] = useState(0);
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -121,20 +135,39 @@ export default function App() {
     } catch {
       // ignore quota errors
     }
+    const timer = window.setTimeout(() => {
+      for (const match of matches) {
+        void publishLiveMatch(match);
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
   }, [matches]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_TOURNAMENT_KEY, JSON.stringify(tournament));
+      localStorage.setItem(STORAGE_TOURNAMENTS_KEY, JSON.stringify(tournaments));
     } catch {
       // ignore quota errors
     }
-  }, [tournament]);
+  }, [tournaments]);
 
-  const activeMatch = matches.find((m) => m.id === activeMatchId) ?? matches[0];
+  const tournament = tournaments.find((item) => item.id === activeTournamentId) ?? tournaments[0] ?? null;
+  const activeMatch = matches.find((m) => m.id === activeMatchId) ?? null;
+  const recentTeams = Array.from(new Map(
+    [
+      ...matches.flatMap((match) => [match.teamA, match.teamB]),
+      ...tournaments.flatMap((item) => item.teams),
+    ].map((team) => [team.id, team] as const)
+  ).values());
 
   const updateActiveMatch = (updater: (m: MatchRecord) => MatchRecord) => {
+    if (!activeMatch) return;
     setMatches((prev) => prev.map((m) => (m.id === activeMatch.id ? updater(m) : m)));
+  };
+
+  const updateActiveTournament = (updater: (item: Tournament) => Tournament) => {
+    if (!tournament) return;
+    setTournaments((prev) => prev.map((item) => (item.id === tournament.id ? updater(item) : item)));
   };
 
   const handleRecordDelivery = (delivery: DeliveryInput) => {
@@ -157,6 +190,12 @@ export default function App() {
     updateActiveMatch((m) => startSecondInnings(m));
   };
 
+  const handleEndMatch = () => updateActiveMatch((m) => endMatch(m));
+
+  const handleSelectPlayerOfMatch = (playerId: string) => {
+    updateActiveMatch((m) => setPlayerOfMatch(m, playerId || null));
+  };
+
   const handleCorrectDelivery = (eventId: string, replacement: DeliveryInput, reason: string) => {
     updateActiveMatch((m) => correctDelivery(m, eventId, replacement, reason));
   };
@@ -173,10 +212,10 @@ export default function App() {
   };
 
   const handleOpenShareForMatch = (matchId?: string) => {
-    if (matchId) setActiveMatchId(matchId);
-    setMatches((prev) =>
-      prev.map((m) => (m.id === (matchId ?? activeMatch.id) ? publishMatch(m) : m))
-    );
+    const targetId = matchId ?? activeMatch?.id;
+    if (!targetId) return;
+    setActiveMatchId(targetId);
+    setMatches((prev) => prev.map((m) => (m.id === targetId ? publishMatch(m) : m)));
     setShareOpen(true);
   };
 
@@ -187,14 +226,30 @@ export default function App() {
     venue: string;
     mode: ScoringMode;
     battingFirst: 'A' | 'B';
+    playersPerTeam: number;
+    seriesMatchCount: number;
+    tossWinner: 'A' | 'B';
+    tossDecision: 'BAT' | 'BOWL';
+    teamAPlayers?: string[];
+    teamBPlayers?: string[];
   }) => {
-    const created = createQuickMatch(params);
-    setMatches((prev) => [created, ...prev]);
-    setActiveMatchId(created.id);
+    const tossWinnerName = params.tossWinner === 'A' ? params.teamAName : params.teamBName;
+    const matchesInSeries = Array.from({ length: params.seriesMatchCount }, (_, index) => {
+      const created = createQuickMatch({
+        ...params,
+        matchLabel: params.seriesMatchCount > 1 ? `Series Match ${index + 1} of ${params.seriesMatchCount}` : 'Quick Match',
+        tossSummary: `${tossWinnerName} won the toss and elected to ${params.tossDecision === 'BAT' ? 'bat' : 'bowl'}`,
+      });
+      return created;
+    });
+    setMatches((prev) => [...matchesInSeries, ...prev]);
+    setActiveMatchId(matchesInSeries[0].id);
     setRoute('scorer');
   };
 
   const handleLaunchFixtureMatch = (fixture: GeneratedFixture) => {
+    if (!tournament) return;
+    const namedPlayers = (team: Team) => team.players.map((player) => player.name);
     const created = createQuickMatch({
       teamAName: fixture.teamA.name,
       teamBName: fixture.teamB.name,
@@ -202,8 +257,8 @@ export default function App() {
       venue: fixture.venue,
       mode: 'DETAILED',
       battingFirst: 'A',
-      teamAPlayers: fixture.teamA.players.map((p) => p.name),
-      teamBPlayers: fixture.teamB.players.map((p) => p.name),
+      teamAPlayers: namedPlayers(fixture.teamA),
+      teamBPlayers: namedPlayers(fixture.teamB),
     });
     const linked: MatchRecord = {
       ...created,
@@ -217,42 +272,50 @@ export default function App() {
     setRoute('scorer');
   };
 
-  const handleSyncGoogleForm = (): string => {
-    const candidate = SIMULATED_FORM_SUBMISSIONS[formSyncCursor % SIMULATED_FORM_SUBMISSIONS.length];
-    const alreadyExists = tournament.registrations.some(
-      (r) => r.externalResponseId === candidate.externalResponseId
-    );
-    if (alreadyExists) {
-      return `Form sync checked — ${candidate.externalResponseId} already imported (deduplicated).`;
-    }
-    setFormSyncCursor((c) => c + 1);
-    setTournament((prev) => ({
-      ...prev,
-      lastFormSyncAt: new Date().toISOString(),
-      registrations: [
-        {
-          id: `reg_${Date.now()}`,
-          externalResponseId: candidate.externalResponseId,
-          source: 'GOOGLE_FORM',
-          playerName: candidate.playerName,
-          role: candidate.role,
-          preferredTeam: candidate.preferredTeam,
-          submittedAt: new Date().toISOString(),
-          status: 'PENDING',
-        },
-        ...prev.registrations,
-      ],
+  const handleCreateTournament = (input: CreateTournamentInput) => {
+    const id = `tour_${Date.now().toString(36)}`;
+    const teams: Team[] = input.teamNames.map((teamName, index) => ({
+      id: `${id}_t${index + 1}`,
+      name: teamName,
+      shortName: shortTeamName(teamName),
+      accentColor: TEAM_COLORS[index % TEAM_COLORS.length],
+      players: [],
     }));
-    return `Imported new Google Form submission: ${candidate.playerName} (${candidate.preferredTeam}).`;
+    const created: Tournament = {
+      id,
+      slug: slugify(input.name),
+      name: input.name,
+      season: input.season || 'New season',
+      location: input.location || 'Ground to be set',
+      formatLabel: `${teams.length} Teams · Round Robin`,
+      status: 'UPCOMING',
+      oversPerInnings: input.overs,
+      teams,
+      registrations: [],
+      googleFormConnected: false,
+      lastFormSyncAt: '',
+    };
+    setTournaments((prev) => [created, ...prev]);
+    setActiveTournamentId(created.id);
+    setTournamentOpen(false);
+    setRoute('tournaments');
   };
 
-  const handleResetDemo = () => {
-    const freshMatches = createInitialMatches();
-    const freshTournament = createInitialTournament();
-    setMatches(freshMatches);
-    setTournament(freshTournament);
-    setActiveMatchId(freshMatches[0].id);
-    setFormSyncCursor(0);
+  const handleSyncGoogleForm = (): string => {
+    if (!tournament?.googleFormConnected) {
+      return 'No Google Form is connected for this tournament.';
+    }
+    return 'The connected form has no new responses.';
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem(STORAGE_AUTH_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setAuthed(false);
+    setRoute('home');
   };
 
   const NAV_ITEMS: { id: RouteId; label: string; mobileLabel: string; icon: typeof Home }[] = [
@@ -261,6 +324,24 @@ export default function App() {
     { id: 'public', label: 'Public View', mobileLabel: 'Public', icon: Eye },
     { id: 'tournaments', label: 'Tournaments', mobileLabel: 'Leagues', icon: Trophy },
   ];
+
+  if (!authed) {
+    return (
+      <AdminLogin
+        darkMode={darkMode}
+        onToggleTheme={() => setDarkMode((value) => !value)}
+        onSuccess={() => {
+          try {
+            localStorage.setItem(STORAGE_AUTH_KEY, '1');
+          } catch {
+            // ignore storage errors
+          }
+          setAuthed(true);
+          setRoute('home');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--mp-bg)] text-[var(--mp-text-primary)] transition-colors duration-200">
@@ -326,7 +407,32 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Single Primary Action */}
-          <div className="shrink-0">
+          <div className="shrink-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="min-h-[40px] min-w-[40px] rounded-xl border border-[var(--mp-border)] text-[var(--mp-text-secondary)] hover:text-[var(--mp-text-primary)] inline-flex items-center justify-center"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              className="min-h-[40px] min-w-[40px] rounded-xl border border-[var(--mp-border)] text-[var(--mp-text-secondary)] hover:text-[var(--mp-text-primary)] inline-flex items-center justify-center"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setTournamentOpen(true)}
+              className="hidden sm:inline-flex min-h-[40px] px-3.5 py-2 rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] text-xs sm:text-sm font-semibold text-[var(--mp-text-primary)] hover:bg-[var(--mp-surface-alt)] items-center gap-1.5 whitespace-nowrap"
+            >
+              <Trophy className="w-4 h-4 text-[var(--mp-accent)]" />
+              <span>Tournament</span>
+            </button>
             <button
               type="button"
               onClick={() => setQuickMatchOpen(true)}
@@ -353,6 +459,7 @@ export default function App() {
               <HomeDashboard
                 matches={matches}
                 tournament={tournament}
+                tournamentCount={tournaments.length}
                 onResumeScoring={(id) => {
                   setActiveMatchId(id);
                   setRoute('scorer');
@@ -364,6 +471,16 @@ export default function App() {
                 onShareMatch={(id) => handleOpenShareForMatch(id)}
                 onOpenQuickMatch={() => setQuickMatchOpen(true)}
                 onOpenTournament={() => setRoute('tournaments')}
+                onCreateTournament={() => setTournamentOpen(true)}
+              />
+            )}
+
+            {route === 'scorer' && !activeMatch && (
+              <EmptyDesk
+                title="No match to score"
+                body="Start a quick match, or open a tournament fixture, and the scorer will open here."
+                onQuickMatch={() => setQuickMatchOpen(true)}
+                onTournament={() => setTournamentOpen(true)}
               />
             )}
 
@@ -377,11 +494,22 @@ export default function App() {
                 onSwapStrike={handleSwapStrike}
                 onChangeBowler={handleChangeBowler}
                 onStartSecondInnings={handleStartSecondInnings}
+                onEndMatch={handleEndMatch}
+                onSelectPlayerOfMatch={handleSelectPlayerOfMatch}
                 onOpenShare={() => handleOpenShareForMatch()}
                 onOpenAdmin={(eventId, tab = 'balls') =>
                   setAdminState({ open: true, eventId, tab })
                 }
                 onExpandPublicView={() => setRoute('public')}
+              />
+            )}
+
+            {route === 'public' && !activeMatch && (
+              <EmptyDesk
+                title="No public scoreboard yet"
+                body="Create a match first. Anyone with the share link can watch it without signing in."
+                onQuickMatch={() => setQuickMatchOpen(true)}
+                onTournament={() => setTournamentOpen(true)}
               />
             )}
 
@@ -426,64 +554,84 @@ export default function App() {
               </div>
             )}
 
-            {route === 'tournaments' && (
-              <TournamentHub
-                tournament={tournament}
-                matches={matches}
-                onApproveRegistration={(regId) =>
-                  setTournament((prev) => ({
-                    ...prev,
-                    registrations: prev.registrations.map((r) =>
-                      r.id === regId ? { ...r, status: 'APPROVED' } : r
-                    ),
-                  }))
-                }
-                onRejectRegistration={(regId) =>
-                  setTournament((prev) => ({
-                    ...prev,
-                    registrations: prev.registrations.map((r) =>
-                      r.id === regId ? { ...r, status: 'REJECTED' } : r
-                    ),
-                  }))
-                }
-                onMergeDuplicate={(regId) =>
-                  setTournament((prev) => ({
-                    ...prev,
-                    registrations: prev.registrations.filter((r) => r.id !== regId),
-                  }))
-                }
-                onSyncGoogleForm={handleSyncGoogleForm}
-                onLaunchFixtureMatch={handleLaunchFixtureMatch}
-                onOpenMatch={(id) => {
-                  setActiveMatchId(id);
-                  setRoute('scorer');
-                }}
+            {route === 'tournaments' && !tournament && (
+              <EmptyDesk
+                title="No tournament yet"
+                body="Create one with the teams you want. You can generate fixtures after that."
+                onQuickMatch={() => setQuickMatchOpen(true)}
+                onTournament={() => setTournamentOpen(true)}
               />
+            )}
+
+            {route === 'tournaments' && tournament && (
+              <div className="space-y-4">
+                {tournaments.length > 1 && (
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                    {tournaments.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveTournamentId(item.id)}
+                        className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap border ${
+                          item.id === tournament.id
+                            ? 'bg-[var(--mp-accent)] text-[var(--mp-on-accent)] border-transparent'
+                            : 'bg-[var(--mp-surface)] text-[var(--mp-text-primary)] border-[var(--mp-border)]'
+                        }`}
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <TournamentHub
+                  tournament={tournament}
+                  matches={matches}
+                  onApproveRegistration={(regId) =>
+                    updateActiveTournament((prev) => ({
+                      ...prev,
+                      registrations: prev.registrations.map((r) =>
+                        r.id === regId ? { ...r, status: 'APPROVED' } : r
+                      ),
+                    }))
+                  }
+                  onRejectRegistration={(regId) =>
+                    updateActiveTournament((prev) => ({
+                      ...prev,
+                      registrations: prev.registrations.map((r) =>
+                        r.id === regId ? { ...r, status: 'REJECTED' } : r
+                      ),
+                    }))
+                  }
+                  onMergeDuplicate={(regId) =>
+                    updateActiveTournament((prev) => ({
+                      ...prev,
+                      registrations: prev.registrations.filter((r) => r.id !== regId),
+                    }))
+                  }
+                  onSyncGoogleForm={handleSyncGoogleForm}
+                  onLaunchFixtureMatch={handleLaunchFixtureMatch}
+                  onOpenMatch={(id) => {
+                    setActiveMatchId(id);
+                    setRoute('scorer');
+                  }}
+                />
+              </div>
             )}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {/* Quiet Footer with Theme Preference & Demo Reset */}
+      {/* Quiet Footer & Demo Reset */}
       <footer className="hidden md:block border-t border-[var(--mp-border)] bg-[var(--mp-surface)]">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 text-xs text-[var(--mp-text-secondary)]">
           <span>MatchPulse · Every match. Every moment. Live.</span>
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={handleResetDemo}
+              onClick={handleLogout}
               className="hover:text-[var(--mp-text-primary)] transition-colors cursor-pointer"
             >
-              Reset sample matches
-            </button>
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center gap-1.5 font-semibold text-[var(--mp-text-primary)] hover:text-[var(--mp-accent)] transition-colors cursor-pointer"
-            >
-              {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{darkMode ? 'Light theme' : 'Dark theme'}</span>
+              Sign out
             </button>
           </div>
         </div>
@@ -492,7 +640,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Navigation Bar (Strictly <= 15% aggregate sticky height) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-[var(--mp-border)] bg-[var(--mp-surface)]/95 backdrop-blur-md grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-[var(--mp-border)] bg-[var(--mp-surface)]/95 backdrop-blur-md grid grid-cols-4 items-center"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -512,22 +660,19 @@ export default function App() {
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setDarkMode((d) => !d)}
-          aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="min-h-[48px] flex flex-col items-center justify-center gap-1 text-[var(--mp-text-secondary)]"
-        >
-          {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          <span className="text-[10px] leading-none">{darkMode ? 'Light' : 'Dark'}</span>
-        </button>
       </nav>
 
       {/* Global Modals / Sheets */}
       <QuickMatchModal
         open={quickMatchOpen}
         onClose={() => setQuickMatchOpen(false)}
+        recentTeams={recentTeams}
         onCreate={handleCreateQuickMatch}
+      />
+      <CreateTournamentModal
+        open={tournamentOpen}
+        onClose={() => setTournamentOpen(false)}
+        onCreate={handleCreateTournament}
       />
 
       {activeMatch && (
@@ -550,5 +695,42 @@ export default function App() {
         </>
       )}
     </div>
+  );
+}
+
+function EmptyDesk({
+  title,
+  body,
+  onQuickMatch,
+  onTournament,
+}: {
+  title: string;
+  body: string;
+  onQuickMatch: () => void;
+  onTournament: () => void;
+}) {
+  return (
+    <section className="max-w-xl mx-auto rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-8 text-center space-y-4">
+      <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
+      <p className="text-sm text-[var(--mp-text-secondary)] leading-relaxed">{body}</p>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={onQuickMatch}
+          className="min-h-[44px] px-4 rounded-xl bg-[var(--mp-accent)] text-[var(--mp-on-accent)] text-sm font-semibold inline-flex items-center gap-2"
+        >
+          <Plus className="w-4 h-4" />
+          Quick Match
+        </button>
+        <button
+          type="button"
+          onClick={onTournament}
+          className="min-h-[44px] px-4 rounded-xl border border-[var(--mp-border)] text-sm font-semibold inline-flex items-center gap-2"
+        >
+          <Trophy className="w-4 h-4 text-[var(--mp-accent)]" />
+          Tournament
+        </button>
+      </div>
+    </section>
   );
 }

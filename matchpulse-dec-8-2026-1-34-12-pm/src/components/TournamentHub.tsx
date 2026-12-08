@@ -11,10 +11,9 @@ import {
   X,
 } from 'lucide-react';
 import {
-  calculateTournamentStandings,
   generateRoundRobinFixtures,
+  standingsFromTournamentMatches,
 } from '../domain/cricketEngine';
-import { SEED_TOURNAMENT_RESULTS } from '../domain/seedData';
 import type { GeneratedFixture, MatchRecord, Tournament, TournamentRegistration } from '../domain/types';
 
 interface TournamentHubProps {
@@ -45,12 +44,12 @@ export function TournamentHub({
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [regFilter, setRegFilter] = useState<'ALL' | TournamentRegistration['status']>('ALL');
 
-  const standings = useMemo(
-    () => calculateTournamentStandings(tournament.teams, SEED_TOURNAMENT_RESULTS),
-    [tournament.teams]
-  );
-
   const tournamentMatches = matches.filter((m) => m.tournamentId === tournament.id);
+
+  const standings = useMemo(
+    () => standingsFromTournamentMatches(tournament.teams, tournamentMatches),
+    [tournament.teams, tournamentMatches]
+  );
 
   const filteredRegistrations = tournament.registrations.filter((r) =>
     regFilter === 'ALL' ? true : r.status === regFilter
@@ -61,7 +60,10 @@ export function TournamentHub({
   ).length;
 
   const handleGenerateFixtures = () => {
-    const preview = generateRoundRobinFixtures(tournament.teams, 'Turf Arena Ground A');
+    const preview = generateRoundRobinFixtures(
+      tournament.teams,
+      tournament.location || 'Match ground'
+    );
     setGeneratedPreview(preview);
   };
 
@@ -155,7 +157,7 @@ export function TournamentHub({
                 Points Table &amp; Net Run Rate
               </h2>
               <p className="text-xs text-[var(--mp-text-secondary)]">
-                Top 4 qualify for playoffs · Aggregate runs/overs NRR with all-out quota rule
+                Points and net run rate come from completed matches in this tournament
               </p>
             </div>
             <span className="text-xs text-[var(--mp-text-secondary)]">
@@ -196,7 +198,7 @@ export function TournamentHub({
                         <span className="font-semibold text-[var(--mp-text-primary)]">
                           {row.teamName}
                         </span>
-                        {idx < 4 && (
+                        {row.played > 0 && idx < 4 && (
                           <span className="text-[11px] text-[var(--mp-accent)] font-medium hidden sm:inline">
                             Q
                           </span>
@@ -275,6 +277,11 @@ export function TournamentHub({
               </button>
             </div>
 
+            {tournamentMatches.length === 0 ? (
+              <p className="text-sm text-[var(--mp-text-secondary)]">
+                No fixtures have been started yet. Generate a round-robin, then launch a match.
+              </p>
+            ) : (
             <div className="divide-y divide-[var(--mp-border)]/70">
               {tournamentMatches.map((m) => (
                 <div
@@ -299,6 +306,7 @@ export function TournamentHub({
                 </div>
               ))}
             </div>
+            )}
           </section>
 
           {generatedPreview && (
@@ -323,8 +331,8 @@ export function TournamentHub({
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {generatedPreview.slice(0, 9).map((fix) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[28rem] overflow-y-auto">
+                {generatedPreview.map((fix) => (
                   <div
                     key={fix.id}
                     className="rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/40 p-3.5 flex flex-col justify-between gap-3"
@@ -365,7 +373,9 @@ export function TournamentHub({
                 </h2>
               </div>
               <p className="text-xs text-[var(--mp-text-secondary)]">
-                Signed webhook ingestion with response-ID deduplication · Private contact fields isolated
+                {tournament.googleFormConnected
+                  ? 'Form responses appear here after a sync'
+                  : 'No Google Form is connected. This list stays empty until players register.'}
               </p>
             </div>
 
@@ -406,6 +416,11 @@ export function TournamentHub({
             ))}
           </div>
 
+          {filteredRegistrations.length === 0 ? (
+            <p className="px-5 py-8 text-sm text-[var(--mp-text-secondary)]">
+              No player registrations yet.
+            </p>
+          ) : (
           <div className="divide-y divide-[var(--mp-border)]/70">
             {filteredRegistrations.map((reg) => (
               <div
@@ -469,11 +484,18 @@ export function TournamentHub({
               </div>
             ))}
           </div>
+          )}
         </section>
       )}
 
       {/* TEAMS & SQUADS TAB */}
-      {tab === 'teams' && (
+      {tab === 'teams' && tournament.teams.length === 0 && (
+        <p className="rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-8 text-sm text-[var(--mp-text-secondary)]">
+          No teams in this tournament yet.
+        </p>
+      )}
+
+      {tab === 'teams' && tournament.teams.length > 0 && (
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {tournament.teams.map((team) => (
             <div
@@ -496,17 +518,27 @@ export function TournamentHub({
                   {team.players.length}
                 </span>
               </div>
-              <ul className="divide-y divide-[var(--mp-border)]/60 text-xs">
-                {team.players.slice(0, 6).map((p) => (
-                  <li key={p.id} className="py-2 flex items-center justify-between">
-                    <span className="font-medium text-[var(--mp-text-primary)]">{p.name}</span>
-                    <span className="text-[var(--mp-text-secondary)]">{p.role}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-[11px] text-[var(--mp-text-secondary)]">
-                +{Math.max(0, team.players.length - 6)} more squad players
-              </p>
+              {team.players.length === 0 ? (
+                <p className="text-xs text-[var(--mp-text-secondary)]">
+                  Squad not listed yet. A playing XI is created when you launch a match.
+                </p>
+              ) : (
+                <>
+                  <ul className="divide-y divide-[var(--mp-border)]/60 text-xs">
+                    {team.players.slice(0, 6).map((p) => (
+                      <li key={p.id} className="py-2 flex items-center justify-between">
+                        <span className="font-medium text-[var(--mp-text-primary)]">{p.name}</span>
+                        <span className="text-[var(--mp-text-secondary)]">{p.role}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {team.players.length > 6 && (
+                    <p className="text-[11px] text-[var(--mp-text-secondary)]">
+                      +{team.players.length - 6} more squad players
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           ))}
         </section>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeftRight,
@@ -13,11 +13,13 @@ import {
 } from 'lucide-react';
 import { getActiveProjection } from '../domain/cricketEngine';
 import type { DeliveryInput, MatchRecord } from '../domain/types';
+import { publicMatchPath } from '../lib/publicLink';
 import { AnimatedScoreNumber } from './AnimatedScoreNumber';
 import { BallChip } from './BallChip';
 import { ExtrasSheet, type ExtrasMode } from './ExtrasSheet';
 import { PublicMatchView } from './PublicMatchView';
 import { WicketSheet } from './WicketSheet';
+import { PlayerOfMatchImpact } from './PlayerOfMatchImpact';
 
 interface ScorerWorkspaceProps {
   match: MatchRecord;
@@ -28,6 +30,8 @@ interface ScorerWorkspaceProps {
   onSwapStrike: () => void;
   onChangeBowler: (bowlerId: string) => void;
   onStartSecondInnings: () => void;
+  onEndMatch: () => void;
+  onSelectPlayerOfMatch: (playerId: string) => void;
   onOpenShare: () => void;
   onOpenAdmin: (initialEventId?: string, initialTab?: 'balls' | 'manual' | 'audit') => void;
   onExpandPublicView: () => void;
@@ -44,6 +48,8 @@ export function ScorerWorkspace({
   onSwapStrike,
   onChangeBowler,
   onStartSecondInnings,
+  onEndMatch,
+  onSelectPlayerOfMatch,
   onOpenShare,
   onOpenAdmin,
   onExpandPublicView,
@@ -54,6 +60,18 @@ export function ScorerWorkspace({
     mode: 'BYE',
   });
   const [lastTapFeedback, setLastTapFeedback] = useState<string | null>(null);
+  const [activeCelebration, setActiveCelebration] = useState<{ id: string; kind: 'FOUR' | 'SIX' | 'WICKET' } | null>(null);
+  const lastCelebrationId = useRef<string | null>(match.latestEvent?.id ?? null);
+
+  useEffect(() => {
+    const event = match.latestEvent;
+    if (!event || event.id === lastCelebrationId.current) return;
+    lastCelebrationId.current = event.id;
+    if (event.celebration !== 'FOUR' && event.celebration !== 'SIX' && event.celebration !== 'WICKET') return;
+    setActiveCelebration({ id: event.id, kind: event.celebration });
+    const timeout = window.setTimeout(() => setActiveCelebration((current) => current?.id === event.id ? null : current), 1450);
+    return () => window.clearTimeout(timeout);
+  }, [match.latestEvent]);
 
   const proj = getActiveProjection(match);
   if (!proj) return null;
@@ -174,7 +192,15 @@ export function ScorerWorkspace({
           </div>
 
           {/* Scoreboard Hero */}
-          <div className="mp-turf-hero px-5 py-5 text-[var(--mp-on-score-hero)]">
+          <div className="mp-turf-hero relative overflow-hidden px-5 py-5 text-[var(--mp-on-score-hero)]">
+            <AnimatePresence>
+              {activeCelebration && (
+                <motion.div key={activeCelebration.id} initial={{ opacity: 0, scale: 0.55, rotate: -9, y: 14 }} animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }} exit={{ opacity: 0, scale: 1.18, y: -22 }} transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                  aria-live="polite" className={`pointer-events-none absolute right-5 top-4 z-10 rounded-2xl px-4 py-2 font-display text-2xl font-black tracking-widest text-white shadow-xl ${activeCelebration.kind === 'FOUR' ? 'bg-emerald-500' : activeCelebration.kind === 'SIX' ? 'bg-violet-500' : 'bg-rose-500'}`}>
+                  {activeCelebration.kind === 'WICKET' ? 'WICKET!' : `${activeCelebration.kind === 'FOUR' ? '4' : '6'}!`}
+                </motion.div>
+              )}
+            </AnimatePresence>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
@@ -266,13 +292,45 @@ export function ScorerWorkspace({
                 </button>
               </div>
             )}
+
+            {match.status !== 'COMPLETED' && match.status !== 'ABANDONED' && (
+              <div className="mt-4 pt-3 border-t border-white/15 flex justify-end">
+                <button
+                  type="button"
+                  onClick={onEndMatch}
+                  className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-white hover:bg-white/20"
+                >
+                  End Match
+                </button>
+              </div>
+            )}
+
+            {match.status === 'COMPLETED' && (
+              <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center gap-3">
+                <label htmlFor="player-of-match" className="text-xs font-semibold text-[var(--mp-on-score-hero-muted)]">
+                  Player of the Match
+                </label>
+                <select
+                  id="player-of-match"
+                  value={match.playerOfMatchId ?? ''}
+                  onChange={(event) => onSelectPlayerOfMatch(event.target.value)}
+                  className="min-h-[38px] min-w-[220px] rounded-lg border border-white/20 bg-[#09291C] px-3 text-xs text-white"
+                >
+                  <option value="">Select a player</option>
+                  {[match.teamA, match.teamB].flatMap((team) => team.players.map((player) => (
+                    <option key={player.id} value={player.id}>{player.name} · {team.shortName}</option>
+                  )))}
+                </select>
+                {match.playerOfMatchId && <PlayerOfMatchImpact match={match} />}
+              </div>
+            )}
           </div>
 
           {/* Active Batters & Bowler Strip */}
           <div className="p-4 sm:p-5 space-y-4 border-b border-[var(--mp-border)]">
             {match.mode === 'QUICK' ? (
               <div className="flex items-center justify-between text-xs text-[var(--mp-text-secondary)]">
-                <span>Quick-score mode · Unnamed players</span>
+                <span>Quick-score mode · Summary scoring</span>
                 <span>Extras: {proj.extrasTotal}</span>
               </div>
             ) : (
@@ -550,9 +608,14 @@ export function ScorerWorkspace({
                 Mirrors every delivery live · No login required
               </p>
             </div>
-            <span className="text-xs font-mono-num text-[var(--mp-accent)]">
+            <a
+              href={publicMatchPath(match.publicId)}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-mono-num text-[var(--mp-accent)] underline-offset-2 hover:underline"
+            >
               /live/{match.publicId}
-            </span>
+            </a>
           </div>
 
           <PublicMatchView

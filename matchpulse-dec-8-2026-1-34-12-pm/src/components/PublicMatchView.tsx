@@ -3,8 +3,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Share2, ExternalLink, Trophy } from 'lucide-react';
 import { projectInnings } from '../domain/cricketEngine';
 import type { CelebrationKind, MatchRecord } from '../domain/types';
+import { publicMatchUrl } from '../lib/publicLink';
 import { AnimatedScoreNumber } from './AnimatedScoreNumber';
 import { BallChip } from './BallChip';
+import { PlayerOfMatchImpact } from './PlayerOfMatchImpact';
 
 interface PublicMatchViewProps {
   match: MatchRecord;
@@ -116,7 +118,6 @@ export function PublicMatchView({
   const firstInningsProj = projectInnings(match, 1);
   const secondInningsProj = projectInnings(match, 2);
   const inspectedProj = projectInnings(match, selectedInningsTab) ?? liveProj;
-
   if (!liveProj) return null;
 
   const celebrationMeta = activeCelebration ? CELEBRATION_STYLES[activeCelebration.kind] : null;
@@ -250,9 +251,12 @@ export function PublicMatchView({
         {/* Chase Equation or Run Rate Line */}
         <div className="mt-4 pt-3 border-t border-white/10">
           {match.status === 'COMPLETED' && match.resultSummary ? (
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#46D49B]">
-              <Trophy className="w-4 h-4 shrink-0" />
-              <span>{match.resultSummary}</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#46D49B]">
+                <Trophy className="w-4 h-4 shrink-0" />
+                <span>{match.resultSummary}</span>
+              </div>
+              <div className="pl-6"><PlayerOfMatchImpact match={match} /></div>
             </div>
           ) : liveProj.target !== undefined ? (
             <div className="space-y-2">
@@ -687,7 +691,7 @@ export function PublicMatchView({
             <div className="py-2.5 flex justify-between gap-4">
               <dt className="text-[var(--mp-text-secondary)]">Public live link</dt>
               <dd className="font-mono-num text-xs text-[var(--mp-accent)] text-right truncate">
-                https://matchpulse.live/live/{match.publicId}
+                {publicMatchUrl(match.publicId)}
               </dd>
             </div>
           </dl>

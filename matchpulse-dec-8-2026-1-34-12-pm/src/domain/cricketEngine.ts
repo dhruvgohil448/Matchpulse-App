@@ -1026,6 +1026,59 @@ export function publishMatch(match: MatchRecord): MatchRecord {
   };
 }
 
+export function endMatch(match: MatchRecord): MatchRecord {
+  if (match.status === 'COMPLETED' || match.status === 'ABANDONED') return match;
+  const first = projectInnings(match, 1);
+  const second = projectInnings(match, 2);
+  const active = second ?? first;
+  if (!active) return match;
+
+  let winnerTeamId: string | null = null;
+  let resultSummary = 'Match ended · No result';
+  if (first && second) {
+    if (second.runs > first.runs) {
+      winnerTeamId = second.battingTeam.id;
+      resultSummary = `${second.battingTeam.name} won by ${Math.max(1, second.battingTeam.players.length - 1 - second.wickets)} wickets`;
+    } else if (first.runs > second.runs) {
+      winnerTeamId = first.battingTeam.id;
+      resultSummary = `${first.battingTeam.name} won by ${first.runs - second.runs} runs`;
+    } else {
+      resultSummary = 'Match tied';
+    }
+  }
+
+  const now = new Date().toISOString();
+  const version = match.version + 1;
+  return {
+    ...match,
+    status: 'COMPLETED',
+    winnerTeamId,
+    resultSummary,
+    innings: match.innings.map((innings) => ({ ...innings, status: 'COMPLETED' })),
+    version,
+    latestEvent: {
+      id: `end_${match.id}_${version}`,
+      version,
+      kind: 'STATUS',
+      celebration: 'MATCH_END',
+      chip: 'Final',
+      headline: resultSummary,
+      subline: `${active.battingTeam.shortName} ${active.runs}/${active.wickets} (${active.oversDisplay})`,
+      timestamp: now,
+    },
+  };
+}
+
+export function setPlayerOfMatch(match: MatchRecord, playerId: string | null): MatchRecord {
+  if (match.status !== 'COMPLETED') return match;
+  if (playerId && ![...match.teamA.players, ...match.teamB.players].some((player) => player.id === playerId)) {
+    return match;
+  }
+  const normalizedPlayerId = playerId || null;
+  if ((match.playerOfMatchId ?? null) === normalizedPlayerId) return match;
+  return { ...match, playerOfMatchId: normalizedPlayerId, version: match.version + 1 };
+}
+
 export function createQuickMatch(params: {
   teamAName: string;
   teamBName: string;
@@ -1033,8 +1086,11 @@ export function createQuickMatch(params: {
   venue: string;
   mode: ScoringMode;
   battingFirst: 'A' | 'B';
+  playersPerTeam?: number;
   teamAPlayers?: string[];
   teamBPlayers?: string[];
+  matchLabel?: string;
+  tossSummary?: string;
 }): MatchRecord {
   const idSlug = Math.random().toString(36).slice(2, 10);
   const teamAId = `team_a_${idSlug}`;
@@ -1049,11 +1105,9 @@ export function createQuickMatch(params: {
   };
 
   const buildPlayers = (teamId: string, names: string[] | undefined, fallbackPrefix: string): Player[] => {
-    const valid = (names ?? []).map((n) => n.trim()).filter(Boolean);
-    const list =
-      valid.length >= 2
-        ? valid
-        : Array.from({ length: 11 }, (_, i) => `${fallbackPrefix} Player ${i + 1}`);
+    const named = (names ?? []).map((n) => n.trim());
+    const count = params.playersPerTeam ?? (named.filter(Boolean).length >= 2 ? named.length : 11);
+    const list = Array.from({ length: count }, (_, i) => named[i] || `${fallbackPrefix} Player ${i + 1}`);
     return list.map((fullName, idx) => {
       const chunks = fullName.split(' ');
       const shortName =
@@ -1096,14 +1150,14 @@ export function createQuickMatch(params: {
     id: `match_${idSlug}`,
     publicId: `m_${idSlug}`,
     tournamentId: null,
-    matchLabel: 'Quick Match',
+    matchLabel: params.matchLabel ?? 'Quick Match',
     venue: params.venue.trim() || 'Local Turf Ground',
     scheduledAt: now,
     status: 'LIVE',
     mode: params.mode,
     visibility: 'UNLISTED',
     publishedAt: now,
-    tossSummary: `${battingTeam.name} elected to bat first`,
+    tossSummary: params.tossSummary ?? `${battingTeam.name} elected to bat first`,
     rules: {
       ...DEFAULT_RULESET,
       oversPerInnings: params.overs,
@@ -1161,8 +1215,7 @@ export function generateRoundRobinFixtures(teams: Team[], defaultVenue = 'Turf A
   const fixtures: GeneratedFixture[] = [];
   let matchNumber = 1;
 
-  const timeSlots = ['Sat 07:30 AM', 'Sat 10:00 AM', 'Sat 04:00 PM', 'Sun 07:30 AM', 'Sun 10:00 AM', 'Sun 04:00 PM'];
-  const venues = [defaultVenue, 'Turf Arena Ground B'];
+  const venues = [defaultVenue];
 
   const rotating = [...list];
   for (let round = 0; round < totalRounds; round++) {
@@ -1176,7 +1229,7 @@ export function generateRoundRobinFixtures(teams: Team[], defaultVenue = 'Turf A
           matchNumber,
           teamA: round % 2 === 0 ? home : away,
           teamB: round % 2 === 0 ? away : home,
-          slotLabel: timeSlots[(matchNumber - 1) % timeSlots.length],
+          slotLabel: 'To be scheduled',
           venue: venues[(matchNumber - 1) % venues.length],
         });
         matchNumber += 1;
@@ -1311,4 +1364,52 @@ export function calculateTournamentStandings(
       };
     })
     .sort((x, y) => y.points - x.points || y.nrr - x.nrr || y.won - x.won);
+}
+
+/** Points table from matches this tournament has actually completed. */
+export function standingsFromTournamentMatches(
+  teams: Team[],
+  matches: MatchRecord[]
+): StandingRow[] {
+  const idByName = new Map(teams.map((team) => [team.name.trim().toLowerCase(), team.id]));
+  const results: CompletedResultSummary[] = [];
+
+  for (const match of matches) {
+    if (match.status !== 'COMPLETED') continue;
+    const first = projectInnings(match, 1);
+    const second = projectInnings(match, 2);
+    if (!first || !second) continue;
+
+    const teamAId = idByName.get(match.teamA.name.trim().toLowerCase());
+    const teamBId = idByName.get(match.teamB.name.trim().toLowerCase());
+    if (!teamAId || !teamBId) continue;
+
+    const inningsFor = (team: Team) =>
+      first.battingTeam.id === team.id ? first : second.battingTeam.id === team.id ? second : null;
+    const teamAInnings = inningsFor(match.teamA);
+    const teamBInnings = inningsFor(match.teamB);
+    if (!teamAInnings || !teamBInnings) continue;
+
+    const maxBalls = match.rules.oversPerInnings * match.rules.ballsPerOver;
+    const allOut = (innings: ProjectedInnings) => innings.wickets >= match.rules.maxWickets;
+    let winnerTeamId: string | null = null;
+    if (match.winnerTeamId === match.teamA.id) winnerTeamId = teamAId;
+    else if (match.winnerTeamId === match.teamB.id) winnerTeamId = teamBId;
+
+    results.push({
+      teamAId,
+      teamBId,
+      teamARuns: teamAInnings.runs,
+      teamABallsFaced: teamAInnings.legalBalls,
+      teamAAllOut: allOut(teamAInnings),
+      teamBRuns: teamBInnings.runs,
+      teamBBallsFaced: teamBInnings.legalBalls,
+      teamBAllOut: allOut(teamBInnings),
+      maxBalls,
+      ballsPerOver: match.rules.ballsPerOver,
+      winnerTeamId,
+    });
+  }
+
+  return calculateTournamentStandings(teams, results);
 }

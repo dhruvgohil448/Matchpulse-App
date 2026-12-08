@@ -168,6 +168,7 @@ export interface MatchRecord {
   version: number;
   resultSummary?: string;
   winnerTeamId?: string | null;
+  playerOfMatchId?: string | null;
   latestEvent: LatestEventDescriptor | null;
 }
 

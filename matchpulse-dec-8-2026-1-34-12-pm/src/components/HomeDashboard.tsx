@@ -15,12 +15,14 @@ import { BallChip } from './BallChip';
 
 interface HomeDashboardProps {
   matches: MatchRecord[];
-  tournament: Tournament;
+  tournament: Tournament | null;
+  tournamentCount: number;
   onResumeScoring: (matchId: string) => void;
   onWatchPublic: (matchId: string) => void;
   onShareMatch: (matchId: string) => void;
   onOpenQuickMatch: () => void;
   onOpenTournament: () => void;
+  onCreateTournament: () => void;
 }
 
 type MatchFilter = 'ALL' | 'LIVE' | 'SCHEDULED' | 'COMPLETED';
@@ -28,11 +30,13 @@ type MatchFilter = 'ALL' | 'LIVE' | 'SCHEDULED' | 'COMPLETED';
 export function HomeDashboard({
   matches,
   tournament,
+  tournamentCount,
   onResumeScoring,
   onWatchPublic,
   onShareMatch,
   onOpenQuickMatch,
   onOpenTournament,
+  onCreateTournament,
 }: HomeDashboardProps) {
   const [filter, setFilter] = useState<MatchFilter>('ALL');
   const [search, setSearch] = useState('');
@@ -64,6 +68,62 @@ export function HomeDashboard({
 
   return (
     <div className="space-y-10">
+      {!featuredMatch && (
+        <section aria-label="Empty match desk" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-8 mp-turf-hero rounded-2xl p-6 sm:p-8 text-[var(--mp-on-score-hero)] flex flex-col justify-between min-h-[280px]">
+            <div>
+              <p className="text-xs font-semibold text-[#46D49B]">Nothing live yet</p>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2">
+                Your match desk is empty.
+              </h1>
+              <p className="text-sm text-[var(--mp-on-score-hero-muted)] mt-3 max-w-md leading-relaxed">
+                Start a one-off quick match, or create a tournament and add the teams you want to play.
+              </p>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={onOpenQuickMatch}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#46D49B] text-[#09291C] text-sm font-bold hover:brightness-105 inline-flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Start Quick Match</span>
+              </button>
+              <button
+                type="button"
+                onClick={onCreateTournament}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/15 inline-flex items-center gap-2"
+              >
+                <Trophy className="w-4 h-4" />
+                <span>Create Tournament</span>
+              </button>
+            </div>
+          </div>
+          <div className="lg:col-span-4 rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-6 flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="font-display text-2xl font-bold tracking-tight">
+                Every match. Every moment. Live.
+              </h2>
+              <p className="text-sm text-[var(--mp-text-secondary)] mt-2 leading-relaxed">
+                Scores you create here stay on this device. Share a public link once a match is underway.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[var(--mp-border)]">
+              <div>
+                <p className="text-xs text-[var(--mp-text-secondary)]">Matches</p>
+                <p className="font-display text-2xl font-bold tabular-nums mt-0.5">0</p>
+              </div>
+              <div>
+                <p className="text-xs text-[var(--mp-text-secondary)]">Tournaments</p>
+                <p className="font-display text-2xl font-bold tabular-nums mt-0.5">
+                  {tournamentCount}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Primary Hero Anchor: Featured Live Match + Quick Action Entry */}
       {featuredMatch && featuredProj && (
         <section aria-label="Featured live match" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -169,7 +229,7 @@ export function HomeDashboard({
                 <div>
                   <p className="text-xs text-[var(--mp-text-secondary)]">League teams</p>
                   <p className="font-display text-2xl font-bold text-[var(--mp-text-primary)] tabular-nums mt-0.5">
-                    {tournament.teams.length}
+                    {tournament?.teams.length ?? 0}
                   </p>
                 </div>
               </div>
@@ -186,12 +246,14 @@ export function HomeDashboard({
               </button>
               <button
                 type="button"
-                onClick={onOpenTournament}
+                onClick={tournament ? onOpenTournament : onCreateTournament}
                 className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50 text-[var(--mp-text-primary)] text-sm font-semibold hover:bg-[var(--mp-surface-alt)] inline-flex items-center justify-between transition-colors"
               >
                 <span className="inline-flex items-center gap-2 truncate">
                   <Trophy className="w-4 h-4 text-[var(--mp-accent)] shrink-0" />
-                  <span className="truncate">{tournament.name}</span>
+                  <span className="truncate">
+                    {tournament ? tournament.name : 'Create a tournament'}
+                  </span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-[var(--mp-text-secondary)] shrink-0" />
               </button>
@@ -260,21 +322,33 @@ export function HomeDashboard({
         {filteredMatches.length === 0 ? (
           <div className="rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-10 text-center space-y-3">
             <p className="text-sm font-semibold text-[var(--mp-text-primary)]">
-              No matches match your filter
+              {matches.length === 0 ? 'No matches yet' : 'No matches match your filter'}
             </p>
             <p className="text-xs text-[var(--mp-text-secondary)]">
-              Clear your search or start a brand new Quick Match right away.
+              {matches.length === 0
+                ? 'Start a quick match or build a tournament when you are ready.'
+                : 'Clear your search or start a brand new Quick Match right away.'}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFilter('ALL');
-                setSearch('');
-              }}
-              className="min-h-[40px] px-4 py-2 rounded-xl border border-[var(--mp-border)] text-xs font-semibold text-[var(--mp-text-primary)] hover:bg-[var(--mp-surface-alt)]"
-            >
-              Reset filters
-            </button>
+            {matches.length === 0 ? (
+              <button
+                type="button"
+                onClick={onOpenQuickMatch}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[var(--mp-accent)] text-[var(--mp-on-accent)] text-xs font-semibold"
+              >
+                Start Quick Match
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('ALL');
+                  setSearch('');
+                }}
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-[var(--mp-border)] text-xs font-semibold text-[var(--mp-text-primary)] hover:bg-[var(--mp-surface-alt)]"
+              >
+                Reset filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

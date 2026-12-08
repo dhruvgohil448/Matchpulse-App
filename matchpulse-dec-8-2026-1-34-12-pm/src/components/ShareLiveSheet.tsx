@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy, Globe, Link2, Share2, X } from 'lucide-react';
 import { getActiveProjection } from '../domain/cricketEngine';
 import type { MatchRecord } from '../domain/types';
+import { publicMatchUrl } from '../lib/publicLink';
 
 interface ShareLiveSheetProps {
   open: boolean;
@@ -21,7 +22,7 @@ export function ShareLiveSheet({
   const [shareStatus, setShareStatus] = useState<string | null>(null);
 
   const proj = getActiveProjection(match);
-  const publicUrl = `https://matchpulse.live/live/${match.publicId}`;
+  const publicUrl = publicMatchUrl(match.publicId);
   const shareMessage = `${match.teamA.name} vs ${match.teamB.name}\nWatch the live cricket score and ball-by-ball updates:\n${publicUrl}`;
 
   const handleCopy = async () => {
