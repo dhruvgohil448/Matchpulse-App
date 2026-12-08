@@ -176,7 +176,7 @@ export function ScorerWorkspace({
         {/* LEFT: Scorer Console */}
         <section
           aria-label="Live match scorer console"
-          className="lg:col-span-7 rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] overflow-hidden"
+          className="mp-marble-card lg:col-span-7 rounded-3xl border border-[var(--mp-border)] overflow-hidden"
         >
           {/* Scorer Header */}
           <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-[var(--mp-border)]">
@@ -201,7 +201,7 @@ export function ScorerWorkspace({
               <button
                 type="button"
                 onClick={onOpenShare}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--mp-accent)] text-[var(--mp-on-accent)] hover:bg-[var(--mp-accent-hover)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="mp-primary-action min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold text-[var(--mp-on-accent)] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>Share Live</span>
@@ -210,11 +210,11 @@ export function ScorerWorkspace({
           </div>
 
           {/* Scoreboard Hero */}
-          <div className="mp-turf-hero relative overflow-hidden px-5 py-5 text-[var(--mp-on-score-hero)]">
+          <div className="mp-turf-hero mp-scoreboard-hero relative overflow-hidden px-5 py-5 text-[var(--mp-on-score-hero)]">
             <AnimatePresence>
               {activeCelebration && (
                 <motion.div key={activeCelebration.id} initial={{ opacity: 0, scale: 0.55, rotate: -9, y: 14 }} animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }} exit={{ opacity: 0, scale: 1.18, y: -22 }} transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                  aria-live="polite" className={`pointer-events-none absolute right-5 top-4 z-10 rounded-2xl px-4 py-2 font-display text-2xl font-black tracking-widest text-white shadow-xl ${activeCelebration.kind === 'FOUR' ? 'bg-emerald-500' : activeCelebration.kind === 'SIX' ? 'bg-violet-500' : 'bg-rose-500'}`}>
+                  aria-live="polite" className={`pointer-events-none absolute right-5 top-4 z-10 rounded-2xl px-4 py-2 font-display text-2xl font-black tracking-widest text-white shadow-xl ${activeCelebration.kind === 'FOUR' ? 'bg-[var(--mp-accent)]' : activeCelebration.kind === 'SIX' ? 'bg-[var(--mp-six)]' : 'bg-[var(--mp-danger)]'}`}>
                   {activeCelebration.kind === 'WICKET' ? 'WICKET!' : `${activeCelebration.kind === 'FOUR' ? '4' : '6'}!`}
                 </motion.div>
               )}

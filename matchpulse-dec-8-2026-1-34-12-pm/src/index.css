@@ -2,57 +2,63 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --mp-bg: #F5F7F6;
-  --mp-surface: #FFFFFF;
-  --mp-surface-alt: #E9EFEC;
-  --mp-text-primary: #101B17;
-  --mp-text-secondary: #4C6057;
-  --mp-border: #D6E1DB;
-  --mp-accent: #096A49;
-  --mp-accent-hover: #07583C;
-  --mp-accent-soft: #E5F4EE;
-  --mp-on-accent: #FFFFFF;
-  --mp-score-hero: #102D24;
-  --mp-score-hero-elevated: #163B30;
-  --mp-on-score-hero: #F6FFF9;
-  --mp-on-score-hero-muted: #A7C7BA;
-  --mp-danger: #B42332;
-  --mp-danger-soft: #FCEBEC;
-  --mp-warning: #91520D;
-  --mp-warning-soft: #FDF3E5;
-  --mp-six: #5745A6;
-  --mp-six-soft: #EFEBF9;
-  --mp-info: #175AB5;
-  --mp-info-soft: #E8F1FC;
+  color-scheme: light;
+  --mp-bg: #F4EFE3;
+  --mp-surface: #FFFCF5;
+  --mp-surface-alt: #EEE5D3;
+  --mp-text-primary: #14213A;
+  --mp-text-secondary: #626B78;
+  --mp-border: #E0D4BB;
+  --mp-accent: #A97822;
+  --mp-accent-hover: #875C16;
+  --mp-accent-soft: #F4E8CC;
+  --mp-on-accent: #FFFDF7;
+  --mp-score-hero: #111E35;
+  --mp-score-hero-elevated: #1B2D4A;
+  --mp-on-score-hero: #FFF9EC;
+  --mp-on-score-hero-muted: #D7C8A7;
+  --mp-danger: #AF3440;
+  --mp-danger-soft: #FAE8E7;
+  --mp-warning: #946316;
+  --mp-warning-soft: #F8EFD8;
+  --mp-six: #6954A6;
+  --mp-six-soft: #EEE9F7;
+  --mp-info: #315F91;
+  --mp-info-soft: #E7EEF5;
+  --mp-bronze: #D8AF63;
+  --mp-night: #0A1426;
 
-  --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 .dark {
-  --mp-bg: #0D1312;
-  --mp-surface: #161E1C;
-  --mp-surface-alt: #202C28;
-  --mp-text-primary: #F2F7F4;
-  --mp-text-secondary: #A9BDB4;
-  --mp-border: #35463D;
-  --mp-accent: #46D49B;
-  --mp-accent-hover: #38C28B;
-  --mp-accent-soft: #123226;
-  --mp-on-accent: #09291C;
-  --mp-score-hero: #102D24;
-  --mp-score-hero-elevated: #173E32;
-  --mp-on-score-hero: #F6FFF9;
-  --mp-on-score-hero-muted: #A9C9BC;
-  --mp-danger: #FF828B;
-  --mp-danger-soft: #36171B;
-  --mp-warning: #F8BE64;
-  --mp-warning-soft: #342511;
-  --mp-six: #BAACFF;
-  --mp-six-soft: #261E46;
-  --mp-info: #8DBBFF;
-  --mp-info-soft: #152842;
+  color-scheme: dark;
+  --mp-bg: #0C1424;
+  --mp-surface: #151F33;
+  --mp-surface-alt: #202D45;
+  --mp-text-primary: #F7F1E5;
+  --mp-text-secondary: #B4BECC;
+  --mp-border: #35435A;
+  --mp-accent: #D6AC5E;
+  --mp-accent-hover: #E4BE78;
+  --mp-accent-soft: #342B1B;
+  --mp-on-accent: #191B22;
+  --mp-score-hero: #0A1426;
+  --mp-score-hero-elevated: #172844;
+  --mp-on-score-hero: #FFF9EC;
+  --mp-on-score-hero-muted: #C2B796;
+  --mp-danger: #FF8585;
+  --mp-danger-soft: #3B1F2A;
+  --mp-warning: #F1C76F;
+  --mp-warning-soft: #352D1D;
+  --mp-six: #B9A7FF;
+  --mp-six-soft: #2B2444;
+  --mp-info: #9DC4F1;
+  --mp-info-soft: #1C3048;
+  --mp-bronze: #D8AF63;
+  --mp-night: #070D19;
 }
 
 @layer base {
@@ -67,6 +73,7 @@
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.025em;
   }
 
   .font-mono-num {
@@ -88,12 +95,143 @@
   }
 }
 
-/* Subtle pitch-line micro-texture strictly for the turf score hero */
+/* Marble arena canvas and the midnight scoreboard used throughout MatchPulse. */
+.mp-app-shell {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--mp-bg);
+  background-image:
+    radial-gradient(ellipse at 14% 5%, rgba(198, 160, 91, 0.13), transparent 28rem),
+    radial-gradient(ellipse at 92% 44%, rgba(67, 92, 126, 0.08), transparent 34rem);
+}
+
+.mp-app-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.26;
+  background-image: repeating-linear-gradient(128deg, transparent 0 34px, rgba(177, 148, 94, 0.055) 35px, transparent 36px 78px);
+}
+
+.mp-topbar {
+  background: color-mix(in srgb, var(--mp-surface) 88%, transparent);
+  box-shadow: 0 1px 0 rgba(164, 128, 64, 0.08), 0 10px 30px rgba(20, 33, 58, 0.035);
+}
+
+.mp-main-content {
+  animation: mp-arrive 0.55s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+.mp-marble-card {
+  background-color: var(--mp-surface);
+  background-image: linear-gradient(142deg, rgba(255, 255, 255, 0.42), transparent 48%), radial-gradient(ellipse at 100% 0, rgba(217, 181, 112, 0.09), transparent 42%);
+  box-shadow: 0 16px 48px rgba(31, 39, 52, 0.055), 0 2px 5px rgba(31, 39, 52, 0.035);
+}
+
+.dark .mp-marble-card {
+  background-image: linear-gradient(142deg, rgba(255, 255, 255, 0.035), transparent 48%), radial-gradient(ellipse at 100% 0, rgba(217, 181, 112, 0.07), transparent 42%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.mp-card-lift {
+  transition: transform 260ms cubic-bezier(0.2, 0.75, 0.2, 1), box-shadow 260ms ease, border-color 220ms ease;
+}
+
+.mp-card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 24px 60px rgba(31, 39, 52, 0.1), 0 3px 10px rgba(31, 39, 52, 0.05);
+}
+
+.mp-crest {
+  display: grid;
+  place-items: center;
+  color: #F3D38E;
+  background: radial-gradient(circle at 35% 28%, #344966, #111E35 70%);
+  border: 1px solid rgba(216, 175, 99, 0.62);
+  box-shadow: inset 0 0 0 3px rgba(216, 175, 99, 0.12), 0 5px 16px rgba(17, 30, 53, 0.18);
+  transition: transform 320ms cubic-bezier(0.2, 0.75, 0.2, 1), box-shadow 320ms ease;
+}
+
+.mp-brand:hover .mp-crest {
+  transform: rotate(-8deg) scale(1.06);
+  box-shadow: inset 0 0 0 3px rgba(216, 175, 99, 0.2), 0 8px 22px rgba(17, 30, 53, 0.22);
+}
+
+.mp-gold-overline {
+  color: var(--mp-accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.mp-primary-action {
+  background-image: linear-gradient(135deg, #C69A48, #9B6E1D);
+  box-shadow: 0 8px 20px rgba(141, 99, 26, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+}
+
+.mp-primary-action:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(141, 99, 26, 0.27), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.dark .mp-primary-action {
+  background-image: linear-gradient(135deg, #E0BA70, #B1812D);
+}
+
+/* Stadium scoreboard as an illuminated marble arena at dusk. */
 .mp-turf-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   background-color: var(--mp-score-hero);
   background-image:
-    radial-gradient(ellipse 80% 60% at 95% 0%, rgba(70, 212, 155, 0.14), transparent 65%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.12) 100%);
+    radial-gradient(ellipse 58% 82% at 100% 0%, rgba(216, 175, 99, 0.2), transparent 74%),
+    radial-gradient(ellipse 52% 90% at 0% 100%, rgba(67, 103, 148, 0.2), transparent 70%),
+    linear-gradient(125deg, #111E35 0%, #172A46 52%, #101B30 100%);
+}
+
+.mp-turf-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.32;
+  background-image: repeating-linear-gradient(90deg, transparent 0 47px, rgba(242, 211, 142, 0.035) 48px, transparent 49px 96px);
+  mask-image: linear-gradient(90deg, transparent, black 35%, black);
+}
+
+.mp-turf-hero > *:not([class~="absolute"]) {
+  position: relative;
+  z-index: 1;
+}
+
+.mp-turf-hero h1,
+.mp-turf-hero h2,
+.mp-turf-hero h3 {
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.16);
+}
+
+.mp-live-pulse {
+  animation: mp-pulse 2s ease-in-out infinite;
+}
+
+.mp-scoreboard-hero {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.13);
+}
+
+@keyframes mp-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mp-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(214, 172, 94, 0.25); }
+  50% { box-shadow: 0 0 0 6px rgba(214, 172, 94, 0); }
 }
 
 /* Hide scrollbars cleanly for horizontal over strips on touch devices */

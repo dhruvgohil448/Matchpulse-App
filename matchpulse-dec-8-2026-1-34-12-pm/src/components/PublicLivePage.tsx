@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, Trophy } from 'lucide-react';
 import type { MatchRecord } from '../domain/types';
 import { publicMatchUrl } from '../lib/publicLink';
 import { PublicMatchView } from './PublicMatchView';
@@ -83,20 +83,11 @@ export function PublicLivePage({ publicId }: PublicLivePageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--mp-bg)] text-[var(--mp-text-primary)]">
-      <header className="sticky top-0 z-30 h-14 border-b border-[var(--mp-border)] bg-[var(--mp-surface)]/92 backdrop-blur-md">
+    <div className="mp-app-shell min-h-screen text-[var(--mp-text-primary)]">
+      <header className="mp-topbar sticky top-0 z-30 h-14 border-b border-[var(--mp-border)] backdrop-blur-md">
         <div className="max-w-3xl mx-auto h-full px-4 flex items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect width="24" height="24" rx="7" fill="var(--mp-score-hero)" />
-              <path
-                d="M5.5 12.5H9L10.8 8L13.3 16L15.1 11.5H18.5"
-                stroke="#46D49B"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <div className="mp-brand inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight">
+            <span className="mp-crest h-9 w-9 rounded-xl"><Trophy className="w-[18px] h-[18px]" /></span>
             <span>MatchPulse</span>
           </div>
           <div className="flex items-center gap-2">
@@ -113,11 +104,12 @@ export function PublicLivePage({ publicId }: PublicLivePageProps) {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-6">
+      <main className="mp-main-content max-w-3xl mx-auto px-4 py-6">
         {match ? (
           <PublicMatchView match={match} onShare={shareThisLink} />
         ) : (
-          <section className="rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-8 text-center space-y-2">
+          <section className="mp-marble-card rounded-3xl border border-[var(--mp-border)] p-8 text-center space-y-2">
+            <p className="mp-gold-overline">Live from the arena</p>
             <h1 className="font-display text-2xl font-bold">
               {waiting ? 'Waiting for the live score' : 'Score unavailable'}
             </h1>

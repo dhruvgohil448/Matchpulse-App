@@ -22,45 +22,45 @@ const CELEBRATION_STYLES: Record<
   { bg: string; text: string; ring: string; label: string }
 > = {
   FOUR: {
-    bg: 'bg-[#096A49]',
-    text: 'text-white',
-    ring: 'ring-2 ring-[#46D49B]/80',
+    bg: 'bg-[var(--mp-accent-soft)]',
+    text: 'text-[var(--mp-accent)]',
+    ring: 'ring-2 ring-[var(--mp-accent)]/80',
     label: 'FOUR',
   },
   SIX: {
-    bg: 'bg-[#5745A6]',
-    text: 'text-white',
-    ring: 'ring-2 ring-[#BAACFF]/80',
+    bg: 'bg-[var(--mp-six-soft)]',
+    text: 'text-[var(--mp-six)]',
+    ring: 'ring-2 ring-[var(--mp-six)]/80',
     label: 'SIX',
   },
   WICKET: {
-    bg: 'bg-[#B42332]',
-    text: 'text-white',
-    ring: 'ring-2 ring-[#FF828B]/80',
+    bg: 'bg-[var(--mp-danger-soft)]',
+    text: 'text-[var(--mp-danger)]',
+    ring: 'ring-2 ring-[var(--mp-danger)]/80',
     label: 'WICKET',
   },
   FIFTY: {
-    bg: 'bg-[#096A49]',
-    text: 'text-white',
-    ring: 'ring-2 ring-[#46D49B]/80',
+    bg: 'bg-[var(--mp-accent-soft)]',
+    text: 'text-[var(--mp-accent)]',
+    ring: 'ring-2 ring-[var(--mp-accent)]/80',
     label: 'FIFTY',
   },
   HUNDRED: {
-    bg: 'bg-[#096A49]',
-    text: 'text-white',
-    ring: 'ring-2 ring-[#46D49B]/80',
+    bg: 'bg-[var(--mp-accent-soft)]',
+    text: 'text-[var(--mp-accent)]',
+    ring: 'ring-2 ring-[var(--mp-accent)]/80',
     label: 'CENTURY',
   },
   MATCH_END: {
-    bg: 'bg-[#096A49]',
-    text: 'text-white',
-    ring: 'ring-2 ring-[#46D49B]/80',
+    bg: 'bg-[var(--mp-accent-soft)]',
+    text: 'text-[var(--mp-accent)]',
+    ring: 'ring-2 ring-[var(--mp-accent)]/80',
     label: 'FINAL',
   },
   CORRECTION: {
-    bg: 'bg-[#175AB5]',
-    text: 'text-white',
-    ring: 'ring-2 ring-[#8DBBFF]/80',
+    bg: 'bg-[var(--mp-info-soft)]',
+    text: 'text-[var(--mp-info)]',
+    ring: 'ring-2 ring-[var(--mp-info)]/80',
     label: 'CORRECTED',
   },
 };
@@ -129,7 +129,7 @@ export function PublicMatchView({
 
   return (
     <div
-      className={`rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] overflow-hidden transition-shadow ${
+      className={`mp-marble-card rounded-3xl border border-[var(--mp-border)] overflow-hidden transition-shadow ${
         celebrationMeta ? celebrationMeta.ring : ''
       }`}
     >
@@ -191,7 +191,7 @@ export function PublicMatchView({
       </div>
 
       {/* Turf Scoreboard Hero */}
-      <div className="mp-turf-hero relative px-5 pt-5 pb-4 text-[var(--mp-on-score-hero)]">
+      <div className="mp-turf-hero mp-scoreboard-hero relative px-5 pt-5 pb-4 text-[var(--mp-on-score-hero)]">
         {/* Non-blocking celebration ribbon */}
         <AnimatePresence>
           {activeCelebration && celebrationMeta && (

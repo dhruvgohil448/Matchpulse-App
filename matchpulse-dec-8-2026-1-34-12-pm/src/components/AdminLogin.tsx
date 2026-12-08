@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, Trophy } from 'lucide-react';
 
 interface AdminLoginProps {
   darkMode: boolean;
@@ -42,20 +42,11 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
   };
 
   return (
-    <div className="min-h-screen bg-[var(--mp-bg)] text-[var(--mp-text-primary)] flex flex-col">
-      <header className="h-14 border-b border-[var(--mp-border)] bg-[var(--mp-surface)]/92 backdrop-blur-md">
+    <div className="mp-app-shell min-h-screen text-[var(--mp-text-primary)] flex flex-col">
+      <header className="mp-topbar h-14 border-b border-[var(--mp-border)] backdrop-blur-md">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
-          <div className="inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect width="24" height="24" rx="7" fill="var(--mp-score-hero)" />
-              <path
-                d="M5.5 12.5H9L10.8 8L13.3 16L15.1 11.5H18.5"
-                stroke="#46D49B"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <div className="mp-brand inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight">
+            <span className="mp-crest h-9 w-9 rounded-xl"><Trophy className="w-[18px] h-[18px]" /></span>
             <span>MatchPulse</span>
           </div>
           <button
@@ -75,21 +66,21 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-md"
+          className="w-full max-w-4xl grid md:grid-cols-[1.1fr_.9fr] gap-4 items-stretch"
         >
-          <div className="mp-turf-hero rounded-2xl px-6 py-6 text-[var(--mp-on-score-hero)]">
-            <p className="text-xs font-semibold tracking-wide text-[#46D49B]">Admin desk</p>
-            <h1 className="font-display text-3xl font-bold tracking-tight mt-1">
-              Sign in to run the match.
+          <div className="mp-turf-hero mp-login-hero rounded-3xl px-6 sm:px-8 py-7 sm:py-8 text-[var(--mp-on-score-hero)] flex flex-col justify-center min-h-[260px] md:min-h-[420px]">
+            <p className="text-xs font-extrabold tracking-[0.2em] text-[#E3BC70]">OLYMPIAN ADMIN</p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-3">
+              Take command of the arena.
             </h1>
             <p className="text-sm text-[var(--mp-on-score-hero-muted)] mt-2 leading-relaxed">
-              Organizer access only. Sign in to manage matches, tournaments, and live score links.
+              Organizer access only. Set the fixtures, call the toss, and turn every ball into a live story.
             </p>
           </div>
 
           <form
             onSubmit={handleSubmit}
-            className="mt-4 rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-5 sm:p-6 space-y-4"
+            className="mp-marble-card rounded-3xl border border-[var(--mp-border)] p-5 sm:p-7 space-y-4 flex flex-col justify-center"
           >
             {error && (
               <div
@@ -144,7 +135,7 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
             <button
               type="submit"
               disabled={busy}
-              className="w-full min-h-[46px] rounded-xl bg-[var(--mp-accent)] text-[var(--mp-on-accent)] text-sm font-semibold hover:bg-[var(--mp-accent-hover)]"
+              className="mp-primary-action w-full min-h-[46px] rounded-xl text-[var(--mp-on-accent)] text-sm font-extrabold"
             >
               {busy ? 'Signing in…' : 'Sign in'}
             </button>

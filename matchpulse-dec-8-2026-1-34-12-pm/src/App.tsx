@@ -389,34 +389,21 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--mp-bg)] text-[var(--mp-text-primary)] transition-colors duration-200">
+    <div className="mp-app-shell min-h-screen flex flex-col text-[var(--mp-text-primary)] transition-colors duration-200">
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 h-14 md:h-16 border-b border-[var(--mp-border)] bg-[var(--mp-surface)]/92 backdrop-blur-md">
+      <header className="mp-topbar sticky top-0 z-30 h-14 md:h-16 border-b border-[var(--mp-border)] backdrop-blur-md">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
             onClick={() => setRoute('home')}
-            className="inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight text-[var(--mp-text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+            className="mp-brand inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight text-[var(--mp-text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <rect width="24" height="24" rx="7" fill="var(--mp-score-hero)" />
-              <path
-                d="M5.5 12.5H9L10.8 8L13.3 16L15.1 11.5H18.5"
-                stroke="#46D49B"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>MatchPulse</span>
+            <span className="mp-crest h-9 w-9 rounded-xl shrink-0"><Trophy className="w-[18px] h-[18px]" /></span>
+            <span className="flex flex-col items-start leading-none">
+              <span>MatchPulse</span>
+              <span className="hidden sm:block mt-1 text-[9px] font-extrabold tracking-[0.2em] text-[var(--mp-accent)]">OLYMPIAN CRICKET</span>
+            </span>
           </button>
 
           {/* Zone 2: 4 Clean Single-Line Nav Links */}
@@ -440,10 +427,10 @@ export default function App() {
                 >
                   {item.label}
                   {active && (
-                    <motion.span
+                      <motion.span
                       layoutId="topNavUnderline"
                       transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                      className="absolute inset-x-0 -bottom-[17px] h-0.5 rounded-full bg-[var(--mp-accent)]"
+                        className="absolute inset-x-0 -bottom-[17px] h-[3px] rounded-full bg-[var(--mp-accent)] shadow-[0_0_14px_rgba(198,154,72,0.45)]"
                     />
                   )}
                 </button>
@@ -481,7 +468,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setQuickMatchOpen(true)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[var(--mp-accent)] text-[var(--mp-on-accent)] text-xs sm:text-sm font-semibold hover:bg-[var(--mp-accent-hover)] active:scale-[0.98] inline-flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="mp-primary-action min-h-[40px] px-4 py-2 rounded-xl text-[var(--mp-on-accent)] text-xs sm:text-sm font-extrabold active:scale-[0.98] inline-flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Quick Match</span>
@@ -491,7 +478,7 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-12">
+      <main className="mp-main-content relative flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-12">
         <AnimatePresence mode="wait">
           <motion.div
             key={route}
@@ -668,7 +655,7 @@ export default function App() {
       </main>
 
       {/* Quiet Footer & Demo Reset */}
-      <footer className="hidden md:block border-t border-[var(--mp-border)] bg-[var(--mp-surface)]">
+      <footer className="mp-topbar hidden md:block border-t border-[var(--mp-border)]">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 text-xs text-[var(--mp-text-secondary)]">
           <span>MatchPulse · Every match. Every moment. Live.</span>
           <div className="flex items-center gap-4">
@@ -686,7 +673,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Navigation Bar (Strictly <= 15% aggregate sticky height) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-[var(--mp-border)] bg-[var(--mp-surface)]/95 backdrop-blur-md grid grid-cols-4 items-center"
+        className="mp-topbar md:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-[var(--mp-border)] backdrop-blur-md grid grid-cols-4 items-center"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
