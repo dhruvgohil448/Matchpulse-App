@@ -2,42 +2,43 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Moon, Sun } from 'lucide-react';
 
-export const DEMO_ADMIN_USERNAME = 'admin';
-export const DEMO_ADMIN_PASSWORD = 'demo123';
-
 interface AdminLoginProps {
   darkMode: boolean;
   onToggleTheme: () => void;
-  onSuccess: () => void;
+  onSuccess: () => Promise<void> | void;
 }
 
 export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const signIn = (nextUser: string, nextPass: string) => {
-    if (
-      nextUser.trim().toLowerCase() === DEMO_ADMIN_USERNAME &&
-      nextPass === DEMO_ADMIN_PASSWORD
-    ) {
-      setError(null);
-      onSuccess();
+  const signIn = async (nextUser: string, nextPass: string) => {
+    setBusy(true);
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ username: nextUser.trim(), password: nextPass }),
+      });
+      if (response.ok) {
+        setError(null);
+        await onSuccess();
       return;
+      }
+      setError(response.status === 401 ? 'The username or password is incorrect.' : 'The admin service is unavailable. Try again shortly.');
+    } catch {
+      setError('Could not reach the admin service. Check your connection and try again.');
+    } finally {
+      setBusy(false);
     }
-    setError('Those demo credentials do not match. Use the admin account shown below.');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    signIn(username, password);
-  };
-
-  const fillDemo = () => {
-    setUsername(DEMO_ADMIN_USERNAME);
-    setPassword(DEMO_ADMIN_PASSWORD);
-    setError(null);
-    signIn(DEMO_ADMIN_USERNAME, DEMO_ADMIN_PASSWORD);
+    void signIn(username, password);
   };
 
   return (
@@ -82,7 +83,7 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
               Sign in to run the match.
             </h1>
             <p className="text-sm text-[var(--mp-on-score-hero-muted)] mt-2 leading-relaxed">
-              Demo admin access. After sign-in you can start a quick match or create a tournament.
+              Organizer access only. Sign in to manage matches, tournaments, and live score links.
             </p>
           </div>
 
@@ -90,24 +91,6 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
             onSubmit={handleSubmit}
             className="mt-4 rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-5 sm:p-6 space-y-4"
           >
-            <div className="rounded-xl bg-[var(--mp-accent-soft)] px-3.5 py-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--mp-accent)]">
-                  Demo admin
-                </p>
-                <p className="text-sm text-[var(--mp-text-primary)] mt-0.5 font-mono-num">
-                  {DEMO_ADMIN_USERNAME} · {DEMO_ADMIN_PASSWORD}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={fillDemo}
-                className="min-h-[40px] px-3 rounded-xl bg-[var(--mp-accent)] text-[var(--mp-on-accent)] text-xs font-semibold hover:bg-[var(--mp-accent-hover)] whitespace-nowrap"
-              >
-                Use demo
-              </button>
-            </div>
-
             {error && (
               <div
                 role="alert"
@@ -160,9 +143,10 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
 
             <button
               type="submit"
+              disabled={busy}
               className="w-full min-h-[46px] rounded-xl bg-[var(--mp-accent)] text-[var(--mp-on-accent)] text-sm font-semibold hover:bg-[var(--mp-accent-hover)]"
             >
-              Sign in
+              {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
         </motion.div>

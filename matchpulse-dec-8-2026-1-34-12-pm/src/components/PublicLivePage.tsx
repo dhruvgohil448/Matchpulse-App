@@ -54,16 +54,11 @@ export function PublicLivePage({ publicId }: PublicLivePageProps) {
     };
 
     void pull();
-    const poll = window.setInterval(pull, 1000);
-    const stream = new EventSource(`/api/live/${encodeURIComponent(publicId)}/events`);
-    stream.addEventListener('match', (event) => {
-      apply((event as MessageEvent).data);
-    });
+    const poll = window.setInterval(pull, 3000);
 
     return () => {
       cancelled = true;
       window.clearInterval(poll);
-      stream.close();
     };
   }, [publicId]);
 

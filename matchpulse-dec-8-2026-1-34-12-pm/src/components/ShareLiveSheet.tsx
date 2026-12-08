@@ -24,6 +24,7 @@ export function ShareLiveSheet({
   const proj = getActiveProjection(match);
   const publicUrl = publicMatchUrl(match.publicId);
   const shareMessage = `${match.teamA.name} vs ${match.teamB.name}\nWatch the live cricket score and ball-by-ball updates:\n${publicUrl}`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
 
   const handleCopy = async () => {
     try {
@@ -201,14 +202,23 @@ export function ShareLiveSheet({
               </div>
             </div>
 
-            <div className="px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50">
+            <div className="px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50 grid grid-cols-2 gap-2">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="min-h-[48px] rounded-xl bg-[#128C7E] text-white text-sm font-semibold hover:bg-[#0f7a6d] inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <span aria-hidden="true" className="text-lg">◉</span>
+                <span>WhatsApp</span>
+              </a>
               <button
                 type="button"
                 onClick={handleNativeShare}
                 className="w-full min-h-[48px] rounded-xl bg-[var(--mp-accent)] text-[var(--mp-on-accent)] text-sm font-semibold hover:bg-[var(--mp-accent-hover)] inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <Share2 className="w-4 h-4" />
-                <span>Share to WhatsApp &amp; Apps</span>
+                <span>More apps</span>
               </button>
             </div>
           </motion.div>

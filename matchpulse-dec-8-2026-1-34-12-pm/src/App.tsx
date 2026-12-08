@@ -25,7 +25,6 @@ import {
 } from './domain/cricketEngine';
 import type { DeliveryInput, GeneratedFixture, MatchRecord, ScoringMode, Team, Tournament } from './domain/types';
 import { AdminCorrectionsModal } from './components/AdminCorrectionsModal';
-import { publishLiveMatch } from './lib/publicLink';
 import { AdminLogin } from './components/AdminLogin';
 import { CreateTournamentModal, type CreateTournamentInput } from './components/CreateTournamentModal';
 import { HomeDashboard } from './components/HomeDashboard';
@@ -40,7 +39,6 @@ type RouteId = 'home' | 'scorer' | 'public' | 'tournaments';
 const STORAGE_MATCHES_KEY = 'matchpulse_matches_v3';
 const STORAGE_TOURNAMENTS_KEY = 'matchpulse_tournaments_v1';
 const STORAGE_THEME_KEY = 'matchpulse_theme_v1';
-const STORAGE_AUTH_KEY = 'matchpulse_admin_v1';
 
 const TEAM_COLORS = ['#096A49', '#175AB5', '#5745A6', '#B42332', '#91520D', '#1D5C63'];
 
@@ -80,13 +78,9 @@ function slugify(value: string): string {
 }
 
 export default function App() {
-  const [authed, setAuthed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_AUTH_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [authed, setAuthed] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [remoteStateReady, setRemoteStateReady] = useState(false);
   const [route, setRoute] = useState<RouteId>('home');
   const [matches, setMatches] = useState<MatchRecord[]>(loadSavedMatches);
   const [tournaments, setTournaments] = useState<Tournament[]>(loadSavedTournaments);
@@ -113,6 +107,36 @@ export default function App() {
     tab: 'balls' | 'manual' | 'audit';
   }>({ open: false, tab: 'balls' });
 
+  useEffect(() => {
+    let cancelled = false;
+    const restoreSession = async () => {
+      try {
+        const response = await fetch('/api/auth/session', { credentials: 'same-origin' });
+        const session = response.ok ? await response.json() as { authenticated?: boolean } : null;
+        if (session?.authenticated) {
+          const stateResponse = await fetch('/api/admin/state', { credentials: 'same-origin' });
+          if (stateResponse.ok) {
+            const saved = await stateResponse.json() as { exists?: boolean; matches?: MatchRecord[]; tournaments?: Tournament[] };
+            setMatches(Array.isArray(saved.matches) ? saved.matches : []);
+            setTournaments(Array.isArray(saved.tournaments) ? saved.tournaments : []);
+            setActiveMatchId(Array.isArray(saved.matches) ? saved.matches[0]?.id ?? null : null);
+            setActiveTournamentId(Array.isArray(saved.tournaments) ? saved.tournaments[0]?.id ?? null : null);
+          }
+          if (!cancelled) setAuthed(true);
+        }
+      } catch {
+        // Keep the browser's saved state as a local fallback and show sign-in.
+      } finally {
+        if (!cancelled) {
+          setAuthReady(true);
+          setRemoteStateReady(true);
+        }
+      }
+    };
+    void restoreSession();
+    return () => { cancelled = true; };
+  }, []);
+
   // Sync dark mode class on <html>
   useEffect(() => {
     const root = document.documentElement;
@@ -135,13 +159,17 @@ export default function App() {
     } catch {
       // ignore quota errors
     }
+    if (!authed || !remoteStateReady) return;
     const timer = window.setTimeout(() => {
-      for (const match of matches) {
-        void publishLiveMatch(match);
-      }
+      void fetch('/api/admin/state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ matches, tournaments }),
+      });
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [matches]);
+  }, [matches, tournaments, authed, remoteStateReady]);
 
   useEffect(() => {
     try {
@@ -309,11 +337,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    try {
-      localStorage.removeItem(STORAGE_AUTH_KEY);
-    } catch {
-      // ignore storage errors
-    }
+    void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     setAuthed(false);
     setRoute('home');
   };
@@ -325,18 +349,31 @@ export default function App() {
     { id: 'tournaments', label: 'Tournaments', mobileLabel: 'Leagues', icon: Trophy },
   ];
 
+  if (!authReady) {
+    return <div className="min-h-screen grid place-items-center bg-[var(--mp-bg)] text-sm text-[var(--mp-text-secondary)]">Checking organizer session…</div>;
+  }
+
   if (!authed) {
     return (
       <AdminLogin
         darkMode={darkMode}
         onToggleTheme={() => setDarkMode((value) => !value)}
-        onSuccess={() => {
+        onSuccess={async () => {
+          setRemoteStateReady(false);
           try {
-            localStorage.setItem(STORAGE_AUTH_KEY, '1');
+            const response = await fetch('/api/admin/state', { credentials: 'same-origin' });
+            if (response.ok) {
+              const saved = await response.json() as { exists?: boolean; matches?: MatchRecord[]; tournaments?: Tournament[] };
+              setMatches(Array.isArray(saved.matches) ? saved.matches : []);
+              setTournaments(Array.isArray(saved.tournaments) ? saved.tournaments : []);
+              setActiveMatchId(Array.isArray(saved.matches) ? saved.matches[0]?.id ?? null : null);
+              setActiveTournamentId(Array.isArray(saved.tournaments) ? saved.tournaments[0]?.id ?? null : null);
+            }
           } catch {
-            // ignore storage errors
+            // Keep this browser's saved state if the first remote read is unavailable.
           }
           setAuthed(true);
+          setRemoteStateReady(true);
           setRoute('home');
         }}
       />
