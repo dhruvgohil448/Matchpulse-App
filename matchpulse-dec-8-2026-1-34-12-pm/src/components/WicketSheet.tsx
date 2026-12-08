@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import type { DeliveryInput, DismissalType, ProjectedInnings } from '../domain/types';
@@ -22,9 +22,7 @@ const DISMISSAL_OPTIONS: { type: DismissalType; label: string; needsFielder?: bo
 export function WicketSheet({ open, projection, onClose, onConfirm }: WicketSheetProps) {
   const [dismissalType, setDismissalType] = useState<DismissalType>('CAUGHT');
   const [dismissedId, setDismissedId] = useState<string>(projection.striker?.playerId ?? '');
-  const [nextBatterId, setNextBatterId] = useState<string>(
-    projection.availableNextBatters[0]?.id ?? ''
-  );
+  const [nextBatterId, setNextBatterId] = useState('');
   const [completedRuns, setCompletedRuns] = useState<number>(0);
   const [fielderName, setFielderName] = useState<string>(
     projection.bowlingTeam.players[2]?.shortName ?? ''
@@ -35,11 +33,21 @@ export function WicketSheet({ open, projection, onClose, onConfirm }: WicketShee
       ? dismissedId || projection.striker?.playerId || ''
       : projection.striker?.playerId || '';
 
-  const effectiveNextId = nextBatterId || projection.availableNextBatters[0]?.id || undefined;
+  const effectiveNextId = nextBatterId || undefined;
   const activeOption = DISMISSAL_OPTIONS.find((o) => o.type === dismissalType);
+
+  useEffect(() => {
+    if (!open) return;
+    setDismissalType(projection.isFreeHit ? 'RUN_OUT' : 'CAUGHT');
+    setDismissedId(projection.striker?.playerId ?? '');
+    setNextBatterId('');
+    setCompletedRuns(0);
+    setFielderName(projection.bowlingTeam.players[2]?.shortName ?? '');
+  }, [open, projection.number, projection.wickets, projection.striker?.playerId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (projection.availableNextBatters.length > 0 && !effectiveNextId) return;
     const runs = dismissalType === 'RUN_OUT' ? completedRuns : 0;
     onConfirm({
       batRuns: runs,
@@ -222,8 +230,10 @@ export function WicketSheet({ open, projection, onClose, onConfirm }: WicketShee
                     id="next-batter"
                     value={effectiveNextId ?? ''}
                     onChange={(e) => setNextBatterId(e.target.value)}
+                    required
                     className="w-full min-h-[44px] rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-sm text-[var(--mp-text-primary)]"
                   >
+                    <option value="" disabled>Select the incoming batter</option>
                     {projection.availableNextBatters.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} · {p.role}
@@ -248,6 +258,7 @@ export function WicketSheet({ open, projection, onClose, onConfirm }: WicketShee
               </button>
               <button
                 type="submit"
+                disabled={projection.availableNextBatters.length > 0 && !effectiveNextId}
                 className="min-h-[44px] px-5 py-2 rounded-xl text-sm font-semibold bg-[var(--mp-danger)] text-white hover:brightness-95 active:scale-[0.98] transition-all"
               >
                 Confirm Wicket

@@ -954,6 +954,28 @@ export function swapStrike(match: MatchRecord): MatchRecord {
   };
 }
 
+export function selectOpeningBatters(match: MatchRecord, strikerId: string, nonStrikerId: string): MatchRecord {
+  const activeInnings = match.innings[match.currentInningsIndex];
+  if (!activeInnings || strikerId === nonStrikerId) return match;
+  if (match.events.some((event) => event.inningsNumber === activeInnings.number && !event.isVoided)) return match;
+  const battingTeam = getTeamById(match, activeInnings.battingTeamId);
+  if (!battingTeam.players.some((player) => player.id === strikerId) || !battingTeam.players.some((player) => player.id === nonStrikerId)) return match;
+
+  return {
+    ...match,
+    version: match.version + 1,
+    innings: match.innings.map((innings, index) => index === match.currentInningsIndex
+      ? {
+          ...innings,
+          openerStrikerId: strikerId,
+          openerNonStrikerId: nonStrikerId,
+          activeStrikerId: strikerId,
+          activeNonStrikerId: nonStrikerId,
+        }
+      : innings),
+  };
+}
+
 export function changeBowler(match: MatchRecord, bowlerId: string): MatchRecord {
   const activeInnings = match.innings[match.currentInningsIndex];
   if (!activeInnings) return match;
@@ -966,7 +988,10 @@ export function changeBowler(match: MatchRecord, bowlerId: string): MatchRecord 
   };
 }
 
-export function startSecondInnings(match: MatchRecord): MatchRecord {
+export function startSecondInnings(
+  match: MatchRecord,
+  openingPlayers?: { strikerId: string; nonStrikerId: string; bowlerId: string }
+): MatchRecord {
   const firstInnings = match.innings[0];
   if (!firstInnings) return match;
 
@@ -976,9 +1001,20 @@ export function startSecondInnings(match: MatchRecord): MatchRecord {
   const battingTeam = getTeamById(match, firstInnings.bowlingTeamId);
   const bowlingTeam = getTeamById(match, firstInnings.battingTeamId);
 
-  const opener1 = battingTeam.players[0]?.id ?? '';
-  const opener2 = battingTeam.players[1]?.id ?? '';
-  const openerBowler = bowlingTeam.players[bowlingTeam.players.length - 1]?.id ?? bowlingTeam.players[0]?.id ?? '';
+  const isBatter = (id: string) => battingTeam.players.some((player) => player.id === id);
+  const isBowler = (id: string) => bowlingTeam.players.some((player) => player.id === id);
+  const defaultStrikerId = battingTeam.players[0]?.id ?? '';
+  const opener1 = openingPlayers && isBatter(openingPlayers.strikerId)
+    ? openingPlayers.strikerId
+    : defaultStrikerId;
+  const defaultNonStrikerId = battingTeam.players.find((player) => player.id !== opener1)?.id ?? '';
+  const opener2 = openingPlayers && isBatter(openingPlayers.nonStrikerId) && openingPlayers.nonStrikerId !== opener1
+    ? openingPlayers.nonStrikerId
+    : defaultNonStrikerId;
+  const defaultBowlerId = bowlingTeam.players[bowlingTeam.players.length - 1]?.id ?? bowlingTeam.players[0]?.id ?? '';
+  const openerBowler = openingPlayers && isBowler(openingPlayers.bowlerId)
+    ? openingPlayers.bowlerId
+    : defaultBowlerId;
 
   const secondInnings: InningsState = {
     number: 2,
@@ -1091,6 +1127,9 @@ export function createQuickMatch(params: {
   teamBPlayers?: string[];
   matchLabel?: string;
   tossSummary?: string;
+  openingStrikerIndex?: number;
+  openingNonStrikerIndex?: number;
+  openingBowlerIndex?: number;
 }): MatchRecord {
   const idSlug = Math.random().toString(36).slice(2, 10);
   const teamAId = `team_a_${idSlug}`;
@@ -1141,9 +1180,15 @@ export function createQuickMatch(params: {
   const battingTeam = params.battingFirst === 'A' ? teamA : teamB;
   const bowlingTeam = params.battingFirst === 'A' ? teamB : teamA;
 
-  const opener1 = battingTeam.players[0].id;
-  const opener2 = battingTeam.players[1].id;
-  const bowler1 = bowlingTeam.players[bowlingTeam.players.length - 1].id;
+  const validPlayerIndex = (index: number | undefined, team: Team, fallback: number) =>
+    Number.isInteger(index) && index! >= 0 && index! < team.players.length ? index! : fallback;
+  const strikerIndex = validPlayerIndex(params.openingStrikerIndex, battingTeam, 0);
+  let nonStrikerIndex = validPlayerIndex(params.openingNonStrikerIndex, battingTeam, 1);
+  if (strikerIndex === nonStrikerIndex) nonStrikerIndex = strikerIndex === 0 ? 1 : 0;
+  const bowlerIndex = validPlayerIndex(params.openingBowlerIndex, bowlingTeam, bowlingTeam.players.length - 1);
+  const opener1 = battingTeam.players[strikerIndex].id;
+  const opener2 = battingTeam.players[nonStrikerIndex].id;
+  const bowler1 = bowlingTeam.players[bowlerIndex].id;
   const now = new Date().toISOString();
 
   return {

@@ -19,6 +19,9 @@ interface QuickMatchModalProps {
     seriesMatchCount: number;
     tossWinner: 'A' | 'B';
     tossDecision: 'BAT' | 'BOWL';
+    openingStrikerIndex: number;
+    openingNonStrikerIndex: number;
+    openingBowlerIndex: number;
     teamAPlayers?: string[];
     teamBPlayers?: string[];
   }) => void;
@@ -36,7 +39,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
   const [overs, setOvers] = useState<number>(10);
   const [venue, setVenue] = useState('');
   const [mode, setMode] = useState<ScoringMode>('DETAILED');
-  const [seriesMatchCount, setSeriesMatchCount] = useState(1);
+  const [seriesMatchCount, setSeriesMatchCount] = useState('1');
   const [tossWinner, setTossWinner] = useState<'A' | 'B' | null>(null);
   const [tossDecision, setTossDecision] = useState<'BAT' | 'BOWL'>('BAT');
   const [coinFace, setCoinFace] = useState<'HEADS' | 'TAILS' | null>(null);
@@ -46,7 +49,18 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
   const [teamBPlayers, setTeamBPlayers] = useState<string[]>(() => blankNames(11));
   const [teamAId, setTeamAId] = useState('');
   const [teamBId, setTeamBId] = useState('');
+  const [openingStrikerIndex, setOpeningStrikerIndex] = useState('0');
+  const [openingNonStrikerIndex, setOpeningNonStrikerIndex] = useState('1');
+  const [openingBowlerIndex, setOpeningBowlerIndex] = useState('10');
   const [error, setError] = useState<string | null>(null);
+
+  const battingFirstSide = tossWinner
+    ? tossDecision === 'BAT' ? tossWinner : tossWinner === 'A' ? 'B' : 'A'
+    : null;
+  const openingBattingNames = battingFirstSide === 'A' ? teamAPlayers : teamBPlayers;
+  const openingBowlingNames = battingFirstSide === 'A' ? teamBPlayers : teamAPlayers;
+  const openingBattingTeamName = battingFirstSide === 'A' ? teamAName : teamBName;
+  const openingBowlingTeamName = battingFirstSide === 'A' ? teamBName : teamAName;
 
   const resetForm = () => {
     setTeamAName('');
@@ -54,7 +68,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
     setOvers(10);
     setVenue('');
     setMode('DETAILED');
-    setSeriesMatchCount(1);
+    setSeriesMatchCount('1');
     setTossWinner(null);
     setTossDecision('BAT');
     setCoinFace(null);
@@ -64,6 +78,9 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
     setTeamBPlayers(blankNames(11));
     setTeamAId('');
     setTeamBId('');
+    setOpeningStrikerIndex('0');
+    setOpeningNonStrikerIndex('1');
+    setOpeningBowlerIndex('10');
     setError(null);
   };
 
@@ -76,6 +93,9 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
     setPlayersPerTeam(count);
     setTeamAPlayers((current) => blankNames(count, current));
     setTeamBPlayers((current) => blankNames(count, current));
+    setOpeningStrikerIndex('0');
+    setOpeningNonStrikerIndex('1');
+    setOpeningBowlerIndex(String(count - 1));
   };
 
   const applyRecentSquad = (side: 'A' | 'B', teamId: string) => {
@@ -88,6 +108,9 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
     if (team.players.length === 0) return;
     const count = Math.min(15, Math.max(2, team.players.length));
     setPlayersPerTeam(count);
+    setOpeningStrikerIndex('0');
+    setOpeningNonStrikerIndex('1');
+    setOpeningBowlerIndex(String(count - 1));
     const names = team.players.slice(0, count).map((player) => player.name);
     if (side === 'A') {
       setTeamAPlayers(blankNames(count, names));
@@ -125,6 +148,11 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
       setError(validationError);
       return;
     }
+    const matchCount = Number(seriesMatchCount);
+    if (!Number.isInteger(matchCount) || matchCount < 1 || matchCount > 50) {
+      setError('Choose between 1 and 50 matches for the series.');
+      return;
+    }
     if (!tossWinner) {
       setError('Flip the coin to complete the toss before starting the match.');
       return;
@@ -139,9 +167,12 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
       mode,
       battingFirst,
       playersPerTeam,
-      seriesMatchCount,
+      seriesMatchCount: matchCount,
       tossWinner,
       tossDecision,
+      openingStrikerIndex: Number(openingStrikerIndex),
+      openingNonStrikerIndex: Number(openingNonStrikerIndex),
+      openingBowlerIndex: Number(openingBowlerIndex),
       teamAPlayers: teamAPlayers.map((name) => name.trim()),
       teamBPlayers: teamBPlayers.map((name) => name.trim()),
     });
@@ -215,8 +246,8 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
                     <p className="text-xs text-[var(--mp-text-secondary)] mt-0.5">Create a run of standalone matches for these teams.</p>
                   </div>
                   <label htmlFor="qm-series-count" className="sr-only">Number of matches in series</label>
-                  <input id="qm-series-count" type="number" min={1} max={50} value={seriesMatchCount}
-                    onChange={(event) => setSeriesMatchCount(Math.max(1, Math.min(50, Number(event.target.value) || 1)))}
+                  <input id="qm-series-count" type="number" inputMode="numeric" min={1} max={50} step={1} value={seriesMatchCount}
+                    onChange={(event) => { setSeriesMatchCount(event.target.value); if (error) setError(null); }}
                     className="w-20 min-h-[44px] rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-center text-sm font-bold text-[var(--mp-text-primary)]" />
                 </div>
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--mp-surface)] border border-[var(--mp-border)] p-3">
@@ -347,6 +378,37 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
                 />
               </div>
 
+              {battingFirstSide ? (
+                <section className="rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/55 p-4 space-y-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--mp-text-primary)]">Opening players</h3>
+                    <p className="mt-0.5 text-xs text-[var(--mp-text-secondary)]">Choose the opening pair and first bowler for {openingBattingTeamName} vs {openingBowlingTeamName}.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="text-xs font-semibold text-[var(--mp-text-secondary)]">
+                      Striker
+                      <select value={openingStrikerIndex} onChange={(event) => setOpeningStrikerIndex(event.target.value)} className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-sm text-[var(--mp-text-primary)]">
+                        {openingBattingNames.map((name, index) => <option key={index} value={index} disabled={String(index) === openingNonStrikerIndex}>{name.trim() || `${openingBattingTeamName || 'Batting'} Player ${index + 1}`}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-xs font-semibold text-[var(--mp-text-secondary)]">
+                      Non-striker
+                      <select value={openingNonStrikerIndex} onChange={(event) => setOpeningNonStrikerIndex(event.target.value)} className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-sm text-[var(--mp-text-primary)]">
+                        {openingBattingNames.map((name, index) => <option key={index} value={index} disabled={String(index) === openingStrikerIndex}>{name.trim() || `${openingBattingTeamName || 'Batting'} Player ${index + 1}`}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-xs font-semibold text-[var(--mp-text-secondary)]">
+                      Opening bowler
+                      <select value={openingBowlerIndex} onChange={(event) => setOpeningBowlerIndex(event.target.value)} className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-sm text-[var(--mp-text-primary)]">
+                        {openingBowlingNames.map((name, index) => <option key={index} value={index}>{name.trim() || `${openingBowlingTeamName || 'Bowling'} Player ${index + 1}`}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                </section>
+              ) : (
+                <p className="text-xs text-[var(--mp-text-secondary)]">Flip the toss to choose the opening batters and bowler.</p>
+              )}
+
               <div>
                 <span className="block text-xs font-semibold text-[var(--mp-text-secondary)] mb-2">
                   Overs per innings
@@ -398,7 +460,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
                 </div>
 
                 <div className="rounded-xl bg-[var(--mp-surface-alt)] px-3 py-2.5 text-xs text-[var(--mp-text-secondary)]">
-                  Match setup · {seriesMatchCount} {seriesMatchCount === 1 ? 'match' : 'matches'} · toss required before scoring
+                  Match setup · {Number(seriesMatchCount) || 1} {(Number(seriesMatchCount) || 1) === 1 ? 'match' : 'matches'} · toss required before scoring
                 </div>
               </div>
 

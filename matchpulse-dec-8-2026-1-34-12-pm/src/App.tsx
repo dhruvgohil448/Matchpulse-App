@@ -18,6 +18,7 @@ import {
   endMatch,
   publishMatch,
   recordDelivery,
+  selectOpeningBatters,
   setPlayerOfMatch,
   startSecondInnings,
   swapStrike,
@@ -214,8 +215,12 @@ export default function App() {
     updateActiveMatch((m) => changeBowler(m, bowlerId));
   };
 
-  const handleStartSecondInnings = () => {
-    updateActiveMatch((m) => startSecondInnings(m));
+  const handleSelectOpeningBatters = (strikerId: string, nonStrikerId: string) => {
+    updateActiveMatch((m) => selectOpeningBatters(m, strikerId, nonStrikerId));
+  };
+
+  const handleStartSecondInnings = (openingPlayers: { strikerId: string; nonStrikerId: string; bowlerId: string }) => {
+    updateActiveMatch((m) => startSecondInnings(m, openingPlayers));
   };
 
   const handleEndMatch = () => updateActiveMatch((m) => endMatch(m));
@@ -258,6 +263,9 @@ export default function App() {
     seriesMatchCount: number;
     tossWinner: 'A' | 'B';
     tossDecision: 'BAT' | 'BOWL';
+    openingStrikerIndex: number;
+    openingNonStrikerIndex: number;
+    openingBowlerIndex: number;
     teamAPlayers?: string[];
     teamBPlayers?: string[];
   }) => {
@@ -530,6 +538,7 @@ export default function App() {
                 onUndo={handleUndo}
                 onSwapStrike={handleSwapStrike}
                 onChangeBowler={handleChangeBowler}
+                onSelectOpeningBatters={handleSelectOpeningBatters}
                 onStartSecondInnings={handleStartSecondInnings}
                 onEndMatch={handleEndMatch}
                 onSelectPlayerOfMatch={handleSelectPlayerOfMatch}
