@@ -1,0 +1,6 @@
+{
+  "name": "MatchPulse",
+  "description": "Live cricket scoring, instant public scoreboards, and tournament management built with Stadium Minimal precision.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

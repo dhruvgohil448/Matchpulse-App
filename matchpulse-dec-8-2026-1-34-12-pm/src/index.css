@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --mp-bg: #F5F7F6;
+  --mp-surface: #FFFFFF;
+  --mp-surface-alt: #E9EFEC;
+  --mp-text-primary: #101B17;
+  --mp-text-secondary: #4C6057;
+  --mp-border: #D6E1DB;
+  --mp-accent: #096A49;
+  --mp-accent-hover: #07583C;
+  --mp-accent-soft: #E5F4EE;
+  --mp-on-accent: #FFFFFF;
+  --mp-score-hero: #102D24;
+  --mp-score-hero-elevated: #163B30;
+  --mp-on-score-hero: #F6FFF9;
+  --mp-on-score-hero-muted: #A7C7BA;
+  --mp-danger: #B42332;
+  --mp-danger-soft: #FCEBEC;
+  --mp-warning: #91520D;
+  --mp-warning-soft: #FDF3E5;
+  --mp-six: #5745A6;
+  --mp-six-soft: #EFEBF9;
+  --mp-info: #175AB5;
+  --mp-info-soft: #E8F1FC;
+
+  --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  --mp-bg: #0D1312;
+  --mp-surface: #161E1C;
+  --mp-surface-alt: #202C28;
+  --mp-text-primary: #F2F7F4;
+  --mp-text-secondary: #A9BDB4;
+  --mp-border: #35463D;
+  --mp-accent: #46D49B;
+  --mp-accent-hover: #38C28B;
+  --mp-accent-soft: #123226;
+  --mp-on-accent: #09291C;
+  --mp-score-hero: #102D24;
+  --mp-score-hero-elevated: #173E32;
+  --mp-on-score-hero: #F6FFF9;
+  --mp-on-score-hero-muted: #A9C9BC;
+  --mp-danger: #FF828B;
+  --mp-danger-soft: #36171B;
+  --mp-warning: #F8BE64;
+  --mp-warning-soft: #342511;
+  --mp-six: #BAACFF;
+  --mp-six-soft: #261E46;
+  --mp-info: #8DBBFF;
+  --mp-info-soft: #152842;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--mp-bg);
+    color: var(--mp-text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--mp-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle pitch-line micro-texture strictly for the turf score hero */
+.mp-turf-hero {
+  background-color: var(--mp-score-hero);
+  background-image:
+    radial-gradient(ellipse 80% 60% at 95% 0%, rgba(70, 212, 155, 0.14), transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.12) 100%);
+}
+
+/* Hide scrollbars cleanly for horizontal over strips on touch devices */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
