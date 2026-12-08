@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Moon, Sun, Trophy } from 'lucide-react';
+import { CircleDot, Moon, Sun } from 'lucide-react';
 
 interface AdminLoginProps {
   darkMode: boolean;
@@ -46,7 +46,7 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
       <header className="mp-topbar h-14 border-b border-[var(--mp-border)] backdrop-blur-md">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
           <div className="mp-brand inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight">
-            <span className="mp-crest h-9 w-9 rounded-xl"><Trophy className="w-[18px] h-[18px]" /></span>
+            <span className="mp-crest h-9 w-9 rounded-xl"><CircleDot className="w-[18px] h-[18px]" /></span>
             <span>MatchPulse</span>
           </div>
           <button
@@ -69,12 +69,12 @@ export function AdminLogin({ darkMode, onToggleTheme, onSuccess }: AdminLoginPro
           className="w-full max-w-4xl grid md:grid-cols-[1.1fr_.9fr] gap-4 items-stretch"
         >
           <div className="mp-turf-hero mp-login-hero rounded-3xl px-6 sm:px-8 py-7 sm:py-8 text-[var(--mp-on-score-hero)] flex flex-col justify-center min-h-[260px] md:min-h-[420px]">
-            <p className="text-xs font-extrabold tracking-[0.2em] text-[#E3BC70]">OLYMPIAN ADMIN</p>
+            <p className="text-xs font-extrabold tracking-[0.2em] text-[var(--mp-bronze)]">MATCHPULSE SCORER</p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-3">
-              Take command of the arena.
+              Bring match day to life.
             </h1>
             <p className="text-sm text-[var(--mp-on-score-hero-muted)] mt-2 leading-relaxed">
-              Organizer access only. Set the fixtures, call the toss, and turn every ball into a live story.
+              Organizer access only. Set the teams, call the toss, and keep every ball on the scorecard.
             </p>
           </div>
 

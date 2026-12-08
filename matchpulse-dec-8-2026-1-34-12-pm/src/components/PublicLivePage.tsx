@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Moon, Sun, Trophy } from 'lucide-react';
+import { CircleDot, Moon, Sun } from 'lucide-react';
 import type { MatchRecord } from '../domain/types';
 import { publicMatchUrl } from '../lib/publicLink';
 import { PublicMatchView } from './PublicMatchView';
@@ -87,7 +87,7 @@ export function PublicLivePage({ publicId }: PublicLivePageProps) {
       <header className="mp-topbar sticky top-0 z-30 h-14 border-b border-[var(--mp-border)] backdrop-blur-md">
         <div className="max-w-3xl mx-auto h-full px-4 flex items-center justify-between gap-3">
           <div className="mp-brand inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight">
-            <span className="mp-crest h-9 w-9 rounded-xl"><Trophy className="w-[18px] h-[18px]" /></span>
+            <span className="mp-crest h-9 w-9 rounded-xl"><CircleDot className="w-[18px] h-[18px]" /></span>
             <span>MatchPulse</span>
           </div>
           <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ export function PublicLivePage({ publicId }: PublicLivePageProps) {
           <PublicMatchView match={match} onShare={shareThisLink} />
         ) : (
           <section className="mp-marble-card rounded-3xl border border-[var(--mp-border)] p-8 text-center space-y-2">
-            <p className="mp-gold-overline">Live from the arena</p>
+            <p className="mp-accent-overline">Live from the ground</p>
             <h1 className="font-display text-2xl font-bold">
               {waiting ? 'Waiting for the live score' : 'Score unavailable'}
             </h1>

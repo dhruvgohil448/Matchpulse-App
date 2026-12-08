@@ -72,15 +72,15 @@ export function HomeDashboard({
         <section aria-label="Empty match desk" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} className="lg:col-span-8 mp-turf-hero rounded-3xl p-6 sm:p-8 text-[var(--mp-on-score-hero)] flex flex-col justify-between min-h-[300px] shadow-[0_24px_70px_rgba(17,30,53,0.24)]">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#E0BD75]/35 bg-white/5 px-3 py-1.5 text-[10px] font-extrabold tracking-[0.18em] text-[#E6C67F]">
-                <Trophy className="h-3.5 w-3.5" /> OLYMPIA · MATCH DAY
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[10px] font-extrabold tracking-[0.18em] text-[var(--mp-bronze)]">
+                <Trophy className="h-3.5 w-3.5" /> CRICKET · MATCH DAY
               </div>
-              <p className="text-xs font-bold tracking-wide text-[var(--mp-on-score-hero-muted)] mt-4">Nothing live yet · the arena is ready</p>
+              <p className="text-xs font-bold tracking-wide text-[var(--mp-on-score-hero-muted)] mt-4">Nothing live yet · your ground is ready</p>
               <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight mt-2 max-w-2xl leading-[1.08]">
-                Legends are made <span className="text-[#E6C67F]">one ball</span> at a time.
+                Every great innings starts <span className="text-[var(--mp-bronze)]">one ball</span> at a time.
               </h1>
               <p className="text-sm text-[var(--mp-on-score-hero-muted)] mt-4 max-w-lg leading-relaxed">
-                Call the toss, gather your XI, and bring every boundary, wicket, and last-over finish to life.
+                Set your teams, call the toss, and bring every boundary, wicket, and last-over finish to life.
               </p>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -104,9 +104,9 @@ export function HomeDashboard({
           </motion.div>
           <div className="mp-marble-card mp-card-lift lg:col-span-4 rounded-3xl border border-[var(--mp-border)] p-6 flex flex-col justify-between gap-6">
             <div>
-              <p className="mp-gold-overline">Written in the scorebook</p>
+              <p className="mp-accent-overline">Written in the scorebook</p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mt-2">
-                Every match earns its legend.
+                Your match. Your moment.
               </h2>
               <p className="text-sm text-[var(--mp-text-secondary)] mt-2 leading-relaxed">
                 Build a tournament, command the scorer, and let supporters follow the contest from anywhere.
@@ -137,7 +137,7 @@ export function HomeDashboard({
                 <span>
                   {featuredMatch.tournamentName ?? 'Standalone Quick Match'} · {featuredMatch.matchLabel} · {featuredMatch.venue}
                 </span>
-                <span className="mp-live-pulse rounded-full border border-[#E6C67F]/35 bg-white/5 px-2.5 py-1 font-bold text-[#E6C67F]">
+                <span className="mp-live-pulse rounded-full border border-[var(--mp-bronze)]/35 bg-white/5 px-2.5 py-1 font-bold text-[var(--mp-bronze)]">
                   Live now
                 </span>
               </div>
@@ -270,9 +270,9 @@ export function HomeDashboard({
       <section aria-label="Matches directory" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="mp-gold-overline">The chronicle</p>
+            <p className="mp-accent-overline">Match centre</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--mp-text-primary)] mt-1">
-              Matches &amp; legends
+              Matches &amp; results
             </h2>
             <p className="text-xs text-[var(--mp-text-secondary)] mt-0.5">
               Standalone quick matches and league fixtures on one unified engine

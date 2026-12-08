@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
+  CircleDot,
   Eye,
   Home,
   LogOut,
@@ -399,10 +400,10 @@ export default function App() {
             onClick={() => setRoute('home')}
             className="mp-brand inline-flex items-center gap-2.5 text-lg font-display font-bold tracking-tight text-[var(--mp-text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="mp-crest h-9 w-9 rounded-xl shrink-0"><Trophy className="w-[18px] h-[18px]" /></span>
+            <span className="mp-crest h-9 w-9 rounded-xl shrink-0"><CircleDot className="w-[18px] h-[18px]" /></span>
             <span className="flex flex-col items-start leading-none">
               <span>MatchPulse</span>
-              <span className="hidden sm:block mt-1 text-[9px] font-extrabold tracking-[0.2em] text-[var(--mp-accent)]">OLYMPIAN CRICKET</span>
+              <span className="hidden sm:block mt-1 text-[9px] font-extrabold tracking-[0.2em] text-[var(--mp-accent)]">CRICKET · LIVE</span>
             </span>
           </button>
 

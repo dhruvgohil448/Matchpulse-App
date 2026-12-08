@@ -42,7 +42,7 @@ Do not open `index.html` directly from the filesystem. The app loads JavaScript 
 - Share a match-specific, view-only live scoreboard through the system share sheet, copy link, or WhatsApp.
 - View live score, innings, scorecard, over history, result, toss, and Player of the Match without signing in.
 - Use the light or dark theme, responsive layouts, animated score changes, and ball, wicket, and match-end celebrations.
-- The app’s visual theme uses Greek hero-inspired typography and colors.
+- The app uses a cricket-first visual language with pitch-green score panels, clean scorecard surfaces, and boundary-orange actions, inspired by mobile cricket scoring apps.
 
 ## Technology
 

@@ -234,7 +234,7 @@ export function ScorerWorkspace({
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.94 }}
                         transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                        className="text-[11px] font-semibold text-[#46D49B]"
+                        className="text-[11px] font-semibold text-[var(--mp-bronze)]"
                       >
                         · {lastTapFeedback}
                       </motion.span>
@@ -255,7 +255,7 @@ export function ScorerWorkspace({
               <div className="text-left sm:text-right space-y-1">
                 {proj.target !== undefined ? (
                   <>
-                    <p className="text-sm font-semibold text-[#46D49B] tabular-nums">
+                    <p className="text-sm font-semibold text-[var(--mp-bronze)] tabular-nums">
                       Need {proj.runsNeeded} off {proj.ballsRemaining} balls
                     </p>
                     <p className="font-mono-num text-xs text-[var(--mp-on-score-hero-muted)]">
@@ -288,7 +288,7 @@ export function ScorerWorkspace({
                     Opening striker
                     <select aria-label="Second innings opening striker" value={secondInningsOpeners.strikerId}
                       onChange={(event) => setSecondInningsOpeners((current) => ({ ...current, strikerId: event.target.value }))}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[#09291C] px-3 text-xs text-white">
+                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white">
                       {proj.bowlingTeam.players.map((player) => <option key={player.id} value={player.id} disabled={player.id === secondInningsOpeners.nonStrikerId}>{player.name}</option>)}
                     </select>
                   </label>
@@ -296,7 +296,7 @@ export function ScorerWorkspace({
                     Opening non-striker
                     <select aria-label="Second innings opening non-striker" value={secondInningsOpeners.nonStrikerId}
                       onChange={(event) => setSecondInningsOpeners((current) => ({ ...current, nonStrikerId: event.target.value }))}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[#09291C] px-3 text-xs text-white">
+                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white">
                       {proj.bowlingTeam.players.map((player) => <option key={player.id} value={player.id} disabled={player.id === secondInningsOpeners.strikerId}>{player.name}</option>)}
                     </select>
                   </label>
@@ -304,7 +304,7 @@ export function ScorerWorkspace({
                     Opening bowler
                     <select aria-label="Second innings opening bowler" value={secondInningsOpeners.bowlerId}
                       onChange={(event) => setSecondInningsOpeners((current) => ({ ...current, bowlerId: event.target.value }))}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[#09291C] px-3 text-xs text-white">
+                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white">
                       {proj.battingTeam.players.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
                     </select>
                   </label>
@@ -313,7 +313,7 @@ export function ScorerWorkspace({
                   <button type="button"
                     disabled={!secondInningsOpeners.strikerId || !secondInningsOpeners.nonStrikerId || secondInningsOpeners.strikerId === secondInningsOpeners.nonStrikerId || !secondInningsOpeners.bowlerId}
                     onClick={() => onStartSecondInnings(secondInningsOpeners)}
-                    className="min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold bg-[#46D49B] text-[#09291C] hover:brightness-105 disabled:opacity-45 inline-flex items-center gap-1.5 transition-all">
+                    className="min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold bg-[var(--mp-accent)] text-[var(--mp-on-accent)] hover:brightness-105 disabled:opacity-45 inline-flex items-center gap-1.5 transition-all">
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span>Start 2nd Innings</span>
                   </button>
@@ -323,7 +323,7 @@ export function ScorerWorkspace({
 
             {match.status === 'COMPLETED' && match.resultSummary && (
               <div className="mt-4 pt-3.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#46D49B]">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--mp-bronze)]">
                   <Trophy className="w-4 h-4" />
                   <span>{match.resultSummary}</span>
                 </div>
@@ -359,7 +359,7 @@ export function ScorerWorkspace({
                   id="player-of-match"
                   value={match.playerOfMatchId ?? ''}
                   onChange={(event) => onSelectPlayerOfMatch(event.target.value)}
-                  className="min-h-[38px] min-w-[220px] rounded-lg border border-white/20 bg-[#09291C] px-3 text-xs text-white"
+                  className="min-h-[38px] min-w-[220px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white"
                 >
                   <option value="">Select a player</option>
                   {[match.teamA, match.teamB].flatMap((team) => team.players.map((player) => (

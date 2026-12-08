@@ -21,7 +21,7 @@ const TONE_CLASSES: Record<BallChipView['tone'], string> = {
 const HERO_TONE_CLASSES: Record<BallChipView['tone'], string> = {
   dot: 'bg-white/12 text-[#F6FFF9]/85 border-white/20',
   run: 'bg-white text-[#101B17] border-transparent font-semibold',
-  four: 'bg-[#46D49B] text-[#09291C] border-transparent font-bold',
+  four: 'bg-[var(--mp-accent)] text-white border-transparent font-bold',
   six: 'bg-[#8F7BF5] text-white border-transparent font-bold',
   wicket: 'bg-[#E5484D] text-white border-transparent font-bold',
   extra: 'bg-[#F8BE64] text-[#241604] border-transparent font-bold',
