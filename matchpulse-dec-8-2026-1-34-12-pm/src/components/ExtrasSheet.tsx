@@ -1,7 +1,9 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import type { DeliveryInput } from '../domain/types';
+import { useModalEnvironment } from '../hooks/useModalEnvironment';
 
 export type ExtrasMode = 'BYE' | 'LEG_BYE' | 'WIDE_EXTRA' | 'NOBALL_EXTRA' | 'PENALTY';
 
@@ -23,6 +25,7 @@ const MODES: { id: ExtrasMode; label: string; hint: string }[] = [
 export function ExtrasSheet({ open, initialMode, onClose, onConfirm }: ExtrasSheetProps) {
   const [mode, setMode] = useState<ExtrasMode>(initialMode);
   const [runs, setRuns] = useState<number>(initialMode === 'PENALTY' ? 5 : 1);
+  useModalEnvironment(open, onClose);
 
   const activeMeta = MODES.find((m) => m.id === mode) ?? MODES[0];
 
@@ -74,11 +77,11 @@ export function ExtrasSheet({ open, initialMode, onClose, onConfirm }: ExtrasShe
     onClose();
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="mp-dialog-layer fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="extras-sheet-title"
@@ -89,7 +92,7 @@ export function ExtrasSheet({ open, initialMode, onClose, onConfirm }: ExtrasShe
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+            className="mp-dialog-backdrop fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
           <motion.form
             onSubmit={handleSubmit}
@@ -97,11 +100,11 @@ export function ExtrasSheet({ open, initialMode, onClose, onConfirm }: ExtrasShe
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
+            className="mp-bottom-sheet relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
           >
             <div className="sm:hidden w-10 h-1.5 rounded-full bg-[var(--mp-border)] mx-auto mt-3" />
 
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
+            <div className="mp-sheet-header flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
               <div>
                 <h2
                   id="extras-sheet-title"
@@ -121,7 +124,7 @@ export function ExtrasSheet({ open, initialMode, onClose, onConfirm }: ExtrasShe
               </button>
             </div>
 
-            <div className="p-5 space-y-5">
+            <div className="mp-sheet-content p-5 space-y-5">
               <div className="flex flex-wrap gap-2">
                 {MODES.map((m) => (
                   <button
@@ -170,7 +173,7 @@ export function ExtrasSheet({ open, initialMode, onClose, onConfirm }: ExtrasShe
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50">
+            <div className="mp-sheet-footer flex items-center justify-end gap-3 px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50">
               <button
                 type="button"
                 onClick={onClose}
@@ -188,6 +191,5 @@ export function ExtrasSheet({ open, initialMode, onClose, onConfirm }: ExtrasShe
           </motion.form>
         </div>
       )}
-    </AnimatePresence>
-  );
+    </AnimatePresence>, document.body);
 }

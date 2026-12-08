@@ -1,7 +1,9 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Plus, X } from 'lucide-react';
 import { validateTournamentSetup } from '../domain/setupValidation';
+import { useModalEnvironment } from '../hooks/useModalEnvironment';
 
 export interface CreateTournamentInput {
   name: string;
@@ -40,6 +42,7 @@ export function CreateTournamentModal({ open, onClose, onCreate }: CreateTournam
     reset();
     onClose();
   };
+  useModalEnvironment(open, close);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,11 +63,11 @@ export function CreateTournamentModal({ open, onClose, onCreate }: CreateTournam
     reset();
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="mp-dialog-layer fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-tournament-title"
@@ -75,7 +78,7 @@ export function CreateTournamentModal({ open, onClose, onCreate }: CreateTournam
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={close}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+            className="mp-dialog-backdrop fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
           <motion.form
             onSubmit={handleSubmit}
@@ -83,10 +86,10 @@ export function CreateTournamentModal({ open, onClose, onCreate }: CreateTournam
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
+            className="mp-bottom-sheet relative z-10 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
           >
             <div className="sm:hidden w-10 h-1.5 rounded-full bg-[var(--mp-border)] mx-auto mt-3" />
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
+            <div className="mp-sheet-header flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
               <div>
                 <h2
                   id="create-tournament-title"
@@ -108,7 +111,7 @@ export function CreateTournamentModal({ open, onClose, onCreate }: CreateTournam
               </button>
             </div>
 
-            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div className="mp-sheet-content p-5 space-y-4">
               {error && (
                 <div
                   role="alert"
@@ -245,6 +248,5 @@ export function CreateTournamentModal({ open, onClose, onCreate }: CreateTournam
           </motion.form>
         </div>
       )}
-    </AnimatePresence>
-  );
+    </AnimatePresence>, document.body);
 }

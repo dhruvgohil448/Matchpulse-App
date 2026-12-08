@@ -1,8 +1,10 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Coins, X } from 'lucide-react';
 import type { ScoringMode, Team } from '../domain/types';
 import { validateQuickMatchSetup } from '../domain/setupValidation';
+import { useModalEnvironment } from '../hooks/useModalEnvironment';
 
 interface QuickMatchModalProps {
   open: boolean;
@@ -88,6 +90,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
     resetForm();
     onClose();
   };
+  useModalEnvironment(open, close);
 
   const changeSquadSize = (count: number) => {
     setPlayersPerTeam(count);
@@ -180,11 +183,11 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
     onClose();
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="mp-dialog-layer fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="quick-match-title"
@@ -195,7 +198,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={close}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+            className="mp-dialog-backdrop fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
           <motion.form
             onSubmit={handleSubmit}
@@ -203,11 +206,11 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
+            className="mp-bottom-sheet relative z-10 w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
           >
             <div className="sm:hidden w-10 h-1.5 rounded-full bg-[var(--mp-border)] mx-auto mt-3" />
 
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
+            <div className="mp-sheet-header flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
               <div>
                 <h2
                   id="quick-match-title"
@@ -229,7 +232,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
               </button>
             </div>
 
-            <div className="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
+            <div className="mp-sheet-content p-5 space-y-5">
               {error && (
                 <div
                   role="alert"
@@ -240,7 +243,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
               )}
 
               <section className="rounded-2xl border border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/55 p-4 space-y-3.5">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-bold text-[var(--mp-text-primary)]">Quick Match series</h3>
                     <p className="text-xs text-[var(--mp-text-secondary)] mt-0.5">Create a run of standalone matches for these teams.</p>
@@ -482,7 +485,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50">
+            <div className="mp-sheet-footer flex items-center justify-end gap-3 px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50">
               <button
                 type="button"
                 onClick={close}
@@ -500,8 +503,7 @@ export function QuickMatchModal({ open, onClose, recentTeams, onCreate }: QuickM
           </motion.form>
         </div>
       )}
-    </AnimatePresence>
-  );
+    </AnimatePresence>, document.body);
 }
 
 function PlayerNameFields({

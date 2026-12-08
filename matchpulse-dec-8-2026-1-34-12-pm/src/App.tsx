@@ -393,7 +393,7 @@ export default function App() {
     <div className="mp-app-shell min-h-screen flex flex-col text-[var(--mp-text-primary)] transition-colors duration-200">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="mp-topbar sticky top-0 z-30 h-14 md:h-16 border-b border-[var(--mp-border)] backdrop-blur-md">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
@@ -440,7 +440,7 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Single Primary Action */}
-          <div className="shrink-0 flex items-center gap-2">
+          <div className="shrink-0 flex items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
@@ -469,10 +469,12 @@ export default function App() {
             <button
               type="button"
               onClick={() => setQuickMatchOpen(true)}
-              className="mp-primary-action min-h-[40px] px-4 py-2 rounded-xl text-[var(--mp-on-accent)] text-xs sm:text-sm font-extrabold active:scale-[0.98] inline-flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="Quick Match"
+              className="mp-primary-action min-h-[40px] px-2.5 sm:px-4 py-2 rounded-xl text-[var(--mp-on-accent)] text-xs sm:text-sm font-extrabold active:scale-[0.98] inline-flex items-center gap-1 sm:gap-1.5 transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Quick Match</span>
+              <span className="hidden sm:inline">Quick Match</span>
+              <span className="sm:hidden">Quick</span>
             </button>
           </div>
         </div>

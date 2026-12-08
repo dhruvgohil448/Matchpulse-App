@@ -1,9 +1,11 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy, Globe, Link2, Share2, X } from 'lucide-react';
 import { getActiveProjection } from '../domain/cricketEngine';
 import type { MatchRecord } from '../domain/types';
 import { publicMatchUrl } from '../lib/publicLink';
+import { useModalEnvironment } from '../hooks/useModalEnvironment';
 
 interface ShareLiveSheetProps {
   open: boolean;
@@ -20,6 +22,7 @@ export function ShareLiveSheet({
 }: ShareLiveSheetProps) {
   const [copied, setCopied] = useState(false);
   const [shareStatus, setShareStatus] = useState<string | null>(null);
+  useModalEnvironment(open, onClose);
 
   const proj = getActiveProjection(match);
   const publicUrl = publicMatchUrl(match.publicId);
@@ -54,11 +57,11 @@ export function ShareLiveSheet({
     await handleCopy();
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="mp-dialog-layer fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-live-title"
@@ -69,18 +72,18 @@ export function ShareLiveSheet({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+            className="mp-dialog-backdrop fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ opacity: 0, y: 28, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
+            className="mp-bottom-sheet relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
           >
             <div className="sm:hidden w-10 h-1.5 rounded-full bg-[var(--mp-border)] mx-auto mt-3" />
 
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
+            <div className="mp-sheet-header flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
               <div>
                 <h2
                   id="share-live-title"
@@ -102,7 +105,7 @@ export function ShareLiveSheet({
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="mp-sheet-content p-5 space-y-4">
               {/* WhatsApp / Chat Link Preview Card */}
               <div className="rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/60 overflow-hidden">
                 <div className="mp-turf-hero px-4 py-3 text-[var(--mp-on-score-hero)] flex items-center justify-between">
@@ -140,8 +143,8 @@ export function ShareLiveSheet({
                 >
                   Stable live URL
                 </label>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 flex items-center gap-2 rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 min-h-[44px]">
+                <div className="flex flex-col sm:flex-row items-stretch gap-2">
+                  <div className="flex-1 min-w-0 flex items-center gap-2 rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 min-h-[52px]">
                     <Link2 className="w-4 h-4 text-[var(--mp-text-secondary)] shrink-0" />
                     <input
                       id="public-share-url"
@@ -149,13 +152,13 @@ export function ShareLiveSheet({
                       readOnly
                       value={publicUrl}
                       onFocus={(e) => e.currentTarget.select()}
-                      className="w-full bg-transparent text-xs font-mono-num text-[var(--mp-text-primary)] outline-none"
+                      className="w-full min-w-0 bg-transparent text-base sm:text-xs font-mono-num text-[var(--mp-text-primary)] outline-none"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="min-h-[44px] px-4 rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface-alt)] text-xs font-semibold text-[var(--mp-text-primary)] hover:bg-[var(--mp-border)]/70 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="min-h-[48px] w-full sm:w-auto justify-center px-4 rounded-xl border border-[var(--mp-border)] bg-[var(--mp-surface-alt)] text-xs font-semibold text-[var(--mp-text-primary)] hover:bg-[var(--mp-border)]/70 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     {copied ? (
                       <>
@@ -202,7 +205,7 @@ export function ShareLiveSheet({
               </div>
             </div>
 
-            <div className="px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50 grid grid-cols-2 gap-2">
+            <div className="mp-sheet-footer px-5 py-4 border-t border-[var(--mp-border)] bg-[var(--mp-surface-alt)]/50 grid grid-cols-1 sm:grid-cols-2 gap-2">
               <a
                 href={whatsappUrl}
                 target="_blank"
@@ -224,6 +227,5 @@ export function ShareLiveSheet({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
-  );
+    </AnimatePresence>, document.body);
 }

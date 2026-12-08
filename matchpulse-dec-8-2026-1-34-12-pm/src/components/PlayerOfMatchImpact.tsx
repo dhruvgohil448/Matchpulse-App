@@ -1,11 +1,14 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Award, X } from 'lucide-react';
 import { projectInnings } from '../domain/cricketEngine';
 import type { MatchRecord } from '../domain/types';
+import { useModalEnvironment } from '../hooks/useModalEnvironment';
 
 export function PlayerOfMatchImpact({ match }: { match: MatchRecord }) {
   const [open, setOpen] = useState(false);
+  useModalEnvironment(open, () => setOpen(false));
   if (!match.playerOfMatchId) return null;
   const teams = [match.teamA, match.teamB];
   const team = teams.find((side) => side.players.some((player) => player.id === match.playerOfMatchId));
@@ -32,13 +35,14 @@ export function PlayerOfMatchImpact({ match }: { match: MatchRecord }) {
         <Award className="w-3.5 h-3.5 text-amber-300" />
         <span>Player of the Match: <strong className="text-white">{player.name}</strong></span>
       </button>
-      <AnimatePresence>
+      {createPortal(
+        <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          <div className="mp-dialog-layer fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
             <motion.div className="absolute inset-0 bg-black/55 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
             <motion.section role="dialog" aria-modal="true" aria-labelledby="pom-impact-title"
               initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              className="relative w-full max-w-sm rounded-3xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-5 shadow-2xl">
+              className="mp-bottom-sheet relative w-full max-w-sm rounded-t-3xl sm:rounded-3xl border border-[var(--mp-border)] bg-[var(--mp-surface)] p-5 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-11 h-11 rounded-2xl grid place-items-center bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"><Award className="w-6 h-6" /></span>
@@ -56,7 +60,9 @@ export function PlayerOfMatchImpact({ match }: { match: MatchRecord }) {
             </motion.section>
           </div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>,
+        document.body
+      )}
     </>
   );
 }

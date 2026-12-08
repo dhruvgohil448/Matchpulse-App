@@ -288,7 +288,7 @@ export function ScorerWorkspace({
                     Opening striker
                     <select aria-label="Second innings opening striker" value={secondInningsOpeners.strikerId}
                       onChange={(event) => setSecondInningsOpeners((current) => ({ ...current, strikerId: event.target.value }))}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white">
+                      className="mt-1.5 w-full min-h-[52px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-base text-white">
                       {proj.bowlingTeam.players.map((player) => <option key={player.id} value={player.id} disabled={player.id === secondInningsOpeners.nonStrikerId}>{player.name}</option>)}
                     </select>
                   </label>
@@ -296,7 +296,7 @@ export function ScorerWorkspace({
                     Opening non-striker
                     <select aria-label="Second innings opening non-striker" value={secondInningsOpeners.nonStrikerId}
                       onChange={(event) => setSecondInningsOpeners((current) => ({ ...current, nonStrikerId: event.target.value }))}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white">
+                      className="mt-1.5 w-full min-h-[52px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-base text-white">
                       {proj.bowlingTeam.players.map((player) => <option key={player.id} value={player.id} disabled={player.id === secondInningsOpeners.strikerId}>{player.name}</option>)}
                     </select>
                   </label>
@@ -304,7 +304,7 @@ export function ScorerWorkspace({
                     Opening bowler
                     <select aria-label="Second innings opening bowler" value={secondInningsOpeners.bowlerId}
                       onChange={(event) => setSecondInningsOpeners((current) => ({ ...current, bowlerId: event.target.value }))}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white">
+                      className="mt-1.5 w-full min-h-[52px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-base text-white">
                       {proj.battingTeam.players.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
                     </select>
                   </label>
@@ -359,7 +359,7 @@ export function ScorerWorkspace({
                   id="player-of-match"
                   value={match.playerOfMatchId ?? ''}
                   onChange={(event) => onSelectPlayerOfMatch(event.target.value)}
-                  className="min-h-[38px] min-w-[220px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-xs text-white"
+                  className="w-full sm:w-auto min-h-[52px] sm:min-h-[44px] sm:min-w-[220px] rounded-lg border border-white/20 bg-[var(--mp-score-hero-elevated)] px-3 text-base sm:text-sm text-white"
                 >
                   <option value="">Select a player</option>
                   {[match.teamA, match.teamB].flatMap((team) => team.players.map((player) => (
@@ -384,7 +384,7 @@ export function ScorerWorkspace({
                     Striker
                     <select aria-label="Opening striker" value={match.innings[match.currentInningsIndex]?.activeStrikerId ?? ''}
                       onChange={(event) => onSelectOpeningBatters(event.target.value, match.innings[match.currentInningsIndex]?.activeNonStrikerId ?? '')}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-xs text-[var(--mp-text-primary)]">
+                      className="mt-1.5 w-full min-h-[52px] rounded-lg border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-base text-[var(--mp-text-primary)]">
                       {proj.battingTeam.players.map((player) => <option key={player.id} value={player.id} disabled={player.id === match.innings[match.currentInningsIndex]?.activeNonStrikerId}>{player.name}</option>)}
                     </select>
                   </label>
@@ -392,7 +392,7 @@ export function ScorerWorkspace({
                     Non-striker
                     <select aria-label="Opening non-striker" value={match.innings[match.currentInningsIndex]?.activeNonStrikerId ?? ''}
                       onChange={(event) => onSelectOpeningBatters(match.innings[match.currentInningsIndex]?.activeStrikerId ?? '', event.target.value)}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-xs text-[var(--mp-text-primary)]">
+                      className="mt-1.5 w-full min-h-[52px] rounded-lg border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-base text-[var(--mp-text-primary)]">
                       {proj.battingTeam.players.map((player) => <option key={player.id} value={player.id} disabled={player.id === match.innings[match.currentInningsIndex]?.activeStrikerId}>{player.name}</option>)}
                     </select>
                   </label>
@@ -400,7 +400,7 @@ export function ScorerWorkspace({
                     Opening bowler
                     <select aria-label="Opening bowler" value={match.innings[match.currentInningsIndex]?.activeBowlerId ?? ''}
                       onChange={(event) => onChangeBowler(event.target.value)}
-                      className="mt-1.5 w-full min-h-[40px] rounded-lg border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-xs text-[var(--mp-text-primary)]">
+                      className="mt-1.5 w-full min-h-[52px] rounded-lg border border-[var(--mp-border)] bg-[var(--mp-surface)] px-3 text-base text-[var(--mp-text-primary)]">
                       {proj.bowlingTeam.players.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}
                     </select>
                   </label>
@@ -413,11 +413,11 @@ export function ScorerWorkspace({
                   <span>Quick-score mode · Summary scoring</span>
                   <span>Extras: {proj.extrasTotal}</span>
                 </div>
-                <label className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[var(--mp-text-secondary)]">
+                <label className="flex flex-col sm:flex-row sm:items-center items-stretch gap-2.5 text-xs font-semibold text-[var(--mp-text-secondary)]">
                   Bowler
                   <select aria-label="Active bowler" value={proj.awaitingBowlerChange ? '' : proj.currentBowler?.playerId ?? ''}
                     onChange={(event) => onChangeBowler(event.target.value)} disabled={isScoringDisabled}
-                    className={`min-h-[38px] rounded-xl border px-3 text-xs font-semibold bg-[var(--mp-surface)] text-[var(--mp-text-primary)] ${proj.awaitingBowlerChange ? 'border-[var(--mp-warning)] ring-2 ring-[var(--mp-warning)]/25' : 'border-[var(--mp-border)]'}`}>
+                    className={`w-full sm:w-auto min-h-[52px] sm:min-h-[44px] rounded-xl border px-3 text-base sm:text-sm font-semibold bg-[var(--mp-surface)] text-[var(--mp-text-primary)] ${proj.awaitingBowlerChange ? 'border-[var(--mp-warning)] ring-2 ring-[var(--mp-warning)]/25' : 'border-[var(--mp-border)]'}`}>
                     {proj.awaitingBowlerChange && <option value="" disabled>Select a new bowler to continue</option>}
                     {nextOverBowlers.map((bowler) => <option key={bowler.id} value={bowler.id}>{bowler.name} ({bowler.role})</option>)}
                   </select>
@@ -475,8 +475,8 @@ export function ScorerWorkspace({
                 </div>
 
                 {/* Bowler Row */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto min-w-0">
                     <label
                       htmlFor="active-bowler-select"
                       className="text-xs font-semibold text-[var(--mp-text-secondary)] shrink-0"
@@ -488,7 +488,7 @@ export function ScorerWorkspace({
                       value={proj.awaitingBowlerChange ? '' : proj.currentBowler?.playerId ?? ''}
                       onChange={(e) => onChangeBowler(e.target.value)}
                       disabled={isScoringDisabled}
-                      className={`min-h-[38px] rounded-xl border px-3 text-xs font-semibold bg-[var(--mp-surface)] text-[var(--mp-text-primary)] transition-colors ${
+                      className={`w-full sm:w-auto sm:min-w-[12rem] min-h-[52px] sm:min-h-[44px] rounded-xl border px-3 text-base sm:text-sm font-semibold bg-[var(--mp-surface)] text-[var(--mp-text-primary)] transition-colors ${
                         proj.awaitingBowlerChange
                           ? 'border-[var(--mp-warning)] ring-2 ring-[var(--mp-warning)]/25'
                           : 'border-[var(--mp-border)]'
@@ -502,7 +502,7 @@ export function ScorerWorkspace({
                       ))}
                     </select>
                     {proj.awaitingBowlerChange && (
-                      <span className="text-xs font-semibold text-[var(--mp-warning)] whitespace-nowrap">
+                      <span className="text-xs font-semibold text-[var(--mp-warning)] sm:whitespace-nowrap">
                         Over complete — choose a new bowler
                       </span>
                     )}

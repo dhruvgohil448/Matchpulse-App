@@ -1,8 +1,10 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ShieldCheck, X } from 'lucide-react';
 import { formatChip, getActiveProjection } from '../domain/cricketEngine';
 import type { DeliveryInput, MatchRecord } from '../domain/types';
+import { useModalEnvironment } from '../hooks/useModalEnvironment';
 
 interface AdminCorrectionsModalProps {
   open: boolean;
@@ -43,6 +45,7 @@ export function AdminCorrectionsModal({
   const [deltaWickets, setDeltaWickets] = useState<number>(0);
   const [manualReason, setManualReason] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  useModalEnvironment(open, onClose);
 
   const proj = getActiveProjection(match);
   const activeEvents = match.events
@@ -99,11 +102,11 @@ export function AdminCorrectionsModal({
     onClose();
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="mp-dialog-layer fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="admin-corrections-title"
@@ -114,18 +117,18 @@ export function AdminCorrectionsModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+            className="mp-dialog-backdrop fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ opacity: 0, y: 28, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
+            className="mp-bottom-sheet relative z-10 w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl bg-[var(--mp-surface)] border border-[var(--mp-border)] shadow-2xl overflow-hidden"
           >
             <div className="sm:hidden w-10 h-1.5 rounded-full bg-[var(--mp-border)] mx-auto mt-3" />
 
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
+            <div className="mp-sheet-header flex items-center justify-between px-5 pt-5 pb-4 border-b border-[var(--mp-border)]">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="w-5 h-5 text-[var(--mp-info)] shrink-0" />
                 <div>
@@ -177,7 +180,7 @@ export function AdminCorrectionsModal({
               ))}
             </div>
 
-            <div className="p-5 max-h-[68vh] overflow-y-auto">
+            <div className="mp-sheet-content p-5">
               {error && (
                 <div
                   role="alert"
@@ -382,6 +385,5 @@ export function AdminCorrectionsModal({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
-  );
+    </AnimatePresence>, document.body);
 }
